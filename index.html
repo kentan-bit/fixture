@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Court Manager — Volleyball Fixture Planner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root{
+    --court-navy:#12233F;
+    --court-navy-2:#1B3358;
+    --panel:#0F1E36;
+    --line:#2C4568;
+    --chalk:#F4F1E8;
+    --chalk-dim:#B9C4D6;
+    --amber:#F2A93B;
+    --amber-dim:#8a6423;
+    --tier-aplus:#9B72D6;
+    --tier-a:#F2A93B;
+    --tier-b:#4FA7C9;
+    --tier-u:#7C8AA0;
+    --sit:#8592a8;
+    --danger:#E4674B;
+    --good:#5FBF88;
+    --female:#E8577F;
+    --female-bg:rgba(232,87,127,0.16);
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 48px),
+      var(--court-navy);
+    color:var(--chalk);
+    font-family:'Inter', system-ui, -apple-system, sans-serif;
+    padding:0 0 60px 0;
+  }
+  @font-face{font-family:'Space Grotesk'; src:local('Space Grotesk');}
+  h1,h2,h3, .brand{font-family:'Space Grotesk', 'Inter', sans-serif;}
+
+  .wrap{max-width:1100px; margin:0 auto; padding:0 24px;}
+
+  header.top{
+    padding:38px 24px 26px 24px;
+    border-bottom:1px dashed var(--line);
+    margin-bottom:32px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.top .wrap{display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:14px;}
+  .brand{font-size:28px; font-weight:700; letter-spacing:-0.02em; display:flex; align-items:center; gap:10px;}
+  .brand .dot{width:11px;height:11px;border-radius:50%;background:var(--amber); box-shadow:0 0 0 4px rgba(242,169,59,0.15);}
+  .tagline{color:var(--chalk-dim); font-size:14px; margin-top:4px; font-family:'Inter';}
+  .net-strip{height:6px; width:100%; background-image: repeating-linear-gradient(90deg, var(--line) 0 10px, transparent 10px 20px); margin-top:22px; opacity:.8;}
+
+  section{margin-bottom:40px;}
+  .section-head{display:flex; align-items:baseline; gap:10px; margin-bottom:16px;}
+  .section-head .idx{font-family:'Space Grotesk'; color:var(--amber); font-weight:700; font-size:13px; letter-spacing:.08em;}
+  .section-head h2{font-size:19px; margin:0; font-weight:600;}
+  .section-sub{color:var(--chalk-dim); font-size:13px; margin:-8px 0 16px 0;}
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:22px;
+  }
+
+  .tabs{display:flex; gap:6px; margin-bottom:16px;}
+  .tab-btn, .nav-btn, .auth-tab{
+    background:transparent; border:1px solid var(--line); color:var(--chalk-dim);
+    padding:8px 14px; border-radius:7px; cursor:pointer; font-size:13px; font-family:'Inter'; font-weight:600;
+    transition:all .15s ease;
+  }
+  .tab-btn.active, .nav-btn.active, .auth-tab.active{background:var(--amber); border-color:var(--amber); color:#1B140A;}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  textarea{
+    width:100%; min-height:140px; background:var(--court-navy-2); color:var(--chalk);
+    border:1px solid var(--line); border-radius:8px; padding:12px 14px; font-family:'IBM Plex Mono', monospace;
+    font-size:13px; resize:vertical; line-height:1.6;
+  }
+  textarea::placeholder{color:#5c6b85;}
+  .hint{color:var(--chalk-dim); font-size:12px; margin-top:8px; line-height:1.6;}
+  .hint code{background:var(--court-navy-2); padding:1px 6px; border-radius:4px; color:var(--amber);}
+
+  .form-row{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field label{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--chalk-dim);}
+  input[type=text], input[type=number], input[type=password], input[type=date], select{
+    background:var(--court-navy-2); color:var(--chalk); border:1px solid var(--line);
+    border-radius:7px; padding:9px 11px; font-size:14px; font-family:'Inter';
+  }
+  input[type=text]{min-width:180px;}
+  .checkbox-field{flex-direction:row; align-items:center; gap:8px; padding-bottom:9px;}
+  .checkbox-field input{width:16px;height:16px;}
+
+  button.primary{
+    background:var(--amber); color:#1B140A; border:none; border-radius:7px;
+    padding:10px 18px; font-weight:700; cursor:pointer; font-size:13.5px; font-family:'Inter';
+    transition:transform .12s ease, filter .12s ease;
+  }
+  button.primary:hover{filter:brightness(1.08); transform:translateY(-1px);}
+  button.primary:disabled{opacity:.4; cursor:not-allowed; transform:none;}
+  button.ghost{
+    background:transparent; color:var(--chalk-dim); border:1px solid var(--line); border-radius:7px;
+    padding:9px 14px; cursor:pointer; font-size:13px;
+  }
+  button.ghost:hover{color:var(--chalk); border-color:var(--chalk-dim);}
+  button.icon-btn{background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:15px;}
+
+  table{width:100%; border-collapse:collapse; margin-top:18px;}
+  .table-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--chalk-dim);
+    padding:8px 10px; border-bottom:1px solid var(--line); font-weight:600;
+  }
+  td{padding:8px 10px; border-bottom:1px solid rgba(44,69,104,0.5); font-size:14px; vertical-align:middle;}
+  tr.missing td{background:rgba(228,103,75,0.08);}
+  td select, td input[type=text]{padding:6px 8px; font-size:13px;}
+
+  .roster-empty{color:var(--chalk-dim); font-size:13px; padding:20px 0; text-align:center; font-style:italic;}
+
+  .counts-bar{display:flex; gap:18px; flex-wrap:wrap; margin-top:18px; padding-top:16px; border-top:1px dashed var(--line);}
+  .count-chip{font-size:12.5px; color:var(--chalk-dim); display:flex; align-items:center; gap:6px;}
+  .count-chip b{color:var(--chalk); font-family:'Space Grotesk';}
+  .swatch{width:9px;height:9px;border-radius:50%;display:inline-block;}
+
+  .badge{display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; padding:2px 8px; border-radius:20px; font-family:'Space Grotesk';}
+  .badge-b{background:rgba(79,167,201,0.16); color:var(--tier-b);}
+  .badge-u{background:rgba(124,138,160,0.18); color:var(--tier-u);}
+  .badge-g{background:rgba(244,241,232,0.1); color:var(--chalk-dim); font-weight:600;}
+  .star{color:var(--amber);}
+
+  .settings-grid{display:flex; gap:24px; flex-wrap:wrap;}
+  .validation-msg{margin-top:14px; font-size:13px; padding:10px 14px; border-radius:7px; display:none;}
+  .validation-msg.show{display:block;}
+  .validation-msg.warn{background:rgba(228,103,75,0.12); color:#f0a892; border:1px solid rgba(228,103,75,0.3);}
+  .validation-msg.ok{background:rgba(95,191,136,0.12); color:#9adfb8; border:1px solid rgba(95,191,136,0.3);}
+
+  #results{display:flex; flex-wrap:wrap; gap:20px;}
+  .round-card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; flex:1 1 380px; min-width:320px; max-width:480px;}
+  .round-head{
+    display:flex; justify-content:space-between; align-items:center; padding:14px 20px;
+    background:var(--court-navy-2); border-bottom:1px solid var(--line);
+  }
+  .round-head .rnum{font-family:'Space Grotesk'; font-weight:700; font-size:14px; letter-spacing:.03em; color:var(--amber);}
+  .round-head .rmeta{font-size:12px; color:var(--chalk-dim);}
+  .court{display:flex; padding:20px; gap:0; align-items:stretch;}
+  .team-col{flex:1 1 0; min-width:0; padding:0 18px;}
+  .team-col h4{
+    font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--chalk-dim);
+    margin:0 0 12px 0; display:flex; justify-content:space-between;
+  }
+  .team-col ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:7px;}
+  .team-col li{
+    display:flex; align-items:center; gap:8px;
+    background:var(--court-navy-2); padding:7px 10px 7px 12px; border-radius:6px; font-size:13.5px;
+    border-left:3px solid transparent; cursor:grab;
+  }
+  .team-col li.female{
+    background:var(--female-bg); border-left:3px solid var(--female);
+  }
+  .team-col li.dragging{opacity:.4;}
+  .team-col li.dup-name{border:1px solid var(--danger); background:rgba(228,103,75,0.18);}
+  .team-col ul.drag-over{outline:2px dashed var(--amber); outline-offset:4px; border-radius:8px;}
+  .pname{outline:none; flex:1; cursor:text;}
+  .pname:focus{background:rgba(244,241,232,0.08); border-radius:4px; padding:1px 4px; margin:-1px -4px;}
+  .round-errors{
+    background:rgba(228,103,75,0.14); color:#f0a892; font-size:12px; padding:8px 20px;
+    border-bottom:1px solid rgba(228,103,75,0.3);
+  }
+  .trio-warning{background:rgba(228,103,75,0.14); color:#f0a892; border:1px solid rgba(228,103,75,0.3); border-radius:7px; font-size:13px; padding:10px 14px; margin-bottom:14px; line-height:1.6;}
+  .edit-hint{font-size:11.5px; color:var(--chalk-dim); margin:-6px 0 16px 0;}
+  .net-divider{width:1px; flex:0 0 1px; align-self:stretch; background-image:repeating-linear-gradient(0deg, var(--line) 0 8px, transparent 8px 16px);}
+  .sitting-row{padding:12px 20px 18px 20px; border-top:1px dashed var(--line);}
+  .sitting-row .lbl{font-size:11px; text-transform:uppercase; color:var(--chalk-dim); letter-spacing:.06em; margin-bottom:8px;}
+  .chip-list{display:flex; flex-wrap:wrap; gap:6px;}
+  .chip{background:var(--court-navy-2); color:var(--chalk-dim); font-size:12px; padding:4px 10px; border-radius:20px;}
+
+  .summary-table td, .summary-table th{text-align:center;}
+  .summary-table td:first-child, .summary-table th:first-child{text-align:left;}
+
+  ::selection{background:var(--amber); color:#1B140A;}
+
+  .results-toolbar{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:14px;}
+  .legend{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--chalk-dim);}
+  .legend .swatch{width:11px;height:11px;border-radius:3px; background:var(--female-bg); border:1px solid var(--female); display:inline-block;}
+  .export-btns{display:flex; gap:8px;}
+
+  #exportCapture{background:var(--court-navy); padding:4px;}
+  #exportTitle{display:none; font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; margin-bottom:14px; color:var(--chalk); padding:6px 4px 0 4px;}
+
+  @media print{
+    body *{visibility:hidden;}
+    #resultsSection, #resultsSection *{visibility:visible;}
+    header.top, section:not(#resultsSection), .results-toolbar{display:none !important;}
+    #resultsSection{position:absolute; top:0; left:0; width:100%; margin:0; padding:0;}
+    body{background:#fff; color:#111;}
+    #exportTitle{display:block; font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; margin-bottom:14px; color:#111;}
+    @page{size:A4 portrait; margin:8mm;}
+    *{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    .edit-hint, #trioWarning, .section-head, .section-sub{display:none !important;}
+    #exportTitle{font-size:16px; margin-bottom:8px;}
+    #exportCapture{background:#fff; padding:0;}
+    #results{display:grid !important; grid-template-columns:1fr 1fr; gap:8px 10px;}
+    .round-card{border:1px solid #ccc; background:#fff; break-inside:avoid; page-break-inside:avoid; margin:0; max-width:none; min-width:0;}
+    .round-card:nth-child(10n+1):not(:first-child){break-before:page; page-break-before:always;}
+    .round-head{padding:5px 10px;}
+    .round-head .rnum{font-size:12px;}
+    .court{padding:8px 4px !important; flex-direction:row !important;}
+    .team-col{padding:0 8px !important;}
+    .team-col h4{margin-bottom:5px; font-size:10px;}
+    .team-col ul{gap:3px;}
+    .team-col li{padding:2px 8px 2px 10px; font-size:10.5px;}
+    .net-divider{width:1px !important; height:auto !important; flex:0 0 1px !important;}
+    .round-head{background:#f2f2f2; border-bottom:1px solid #ccc;}
+    .round-head .rnum{color:#B8790E;}
+    .round-head .rmeta{color:#555;}
+    .team-col li{background:#f7f7f7; color:#111;}
+    .team-col li.female{background:#fbe4ea; border-left:3px solid #C23F63;}
+    .team-col h4{color:#555;}
+    .net-divider{background-image:repeating-linear-gradient(0deg, #ccc 0 8px, transparent 8px 16px);}
+    .sitting-row{border-top:1px dashed #ccc;}
+    .chip{background:#eee; color:#333;}
+    .star{color:#B8790E;}
+    .card{display:none;}
+  }
+
+  /* ---------- Website additions: sign-in, toasts, roster toolbar ---------- */
+  input[type=date]{color-scheme:dark;}
+  .header-right{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:12.5px; color:var(--chalk-dim);}
+  .mode-badge{border:1px solid var(--line); border-radius:20px; padding:4px 10px; font-size:11.5px;}
+  .mode-badge.local{border-color:var(--amber); color:var(--amber);}
+  .mode-badge.cloud{border-color:#3d7a5a; color:#9adfb8;}
+  .auth-card{max-width:420px; margin:10px auto 0 auto;}
+  .auth-card h2{margin:0 0 6px 0; font-size:19px;}
+  .auth-card .field{margin-top:12px;}
+  .auth-card input{width:100%;}
+  .auth-msg{margin:12px 0; font-size:13px; color:#f0a892; min-height:18px;}
+  .toast-wrap{position:fixed; right:16px; bottom:16px; display:flex; flex-direction:column; gap:8px; z-index:50; max-width:min(420px, calc(100vw - 32px));}
+  .toast{background:var(--court-navy-2); border:1px solid var(--line); border-left:4px solid var(--good); border-radius:8px; padding:10px 14px; font-size:13px; box-shadow:0 6px 20px rgba(0,0,0,.35);}
+  .toast.error{border-left-color:var(--danger);}
+  .roster-toolbar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:20px;}
+  .roster-toolbar input[type=text]{min-width:180px; flex:1 1 200px;}
+  .here-count{font-size:12.5px; color:var(--chalk-dim);}
+  td.sess{text-align:center; color:var(--chalk-dim); font-family:'Space Grotesk',sans-serif;}
+  td.att{text-align:center; width:64px;}
+  td.att input{width:18px; height:18px;}
+  .sessions-list{margin-top:10px; display:flex; flex-direction:column; gap:6px;}
+  .sess-row{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--court-navy-2); border-radius:6px; padding:7px 12px; font-size:13px;}
+  details.sessions-details{margin-top:18px; border-top:1px dashed var(--line); padding-top:14px;}
+  details.sessions-details summary{cursor:pointer; font-size:13px; color:var(--chalk-dim);}
+
+  /* ---------- Image export page: 2 games per row, 5 rows = 10 games ---------- */
+  .export-page{position:fixed; left:-10000px; top:0; width:1000px; background:var(--court-navy); padding:18px; color:var(--chalk);}
+  .export-page .ep-title{font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; margin-bottom:12px;}
+  .export-page .ep-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .export-page .round-card{max-width:none !important; min-width:0 !important; flex:none;}
+  .export-page .round-head{padding:8px 14px;}
+  .export-page .court{padding:12px 4px !important; flex-direction:row !important;}
+  .export-page .team-col{padding:0 12px !important;}
+  .export-page .team-col ul{gap:5px;}
+  .export-page .team-col li{padding:4px 10px; cursor:default;}
+  .export-page .net-divider{width:1px !important; height:auto !important; flex:0 0 1px !important;}
+  .export-page .round-errors{display:none;}
+  .export-page .dup-name{border:none; background:var(--court-navy-2);}
+  .export-page .female.dup-name{background:var(--female-bg);}
+
+  #recordText{min-height:150px; margin-top:12px;}
+
+  /* ---------- Mobile responsive ---------- */
+
+  /* ---- accounts, sessions, admin ---- */
+  .main-nav{display:flex; gap:8px; margin-bottom:22px;}
+  .field.grow{flex:1 1 220px; min-width:0;}
+  .field.grow input, .field.grow select{width:100%;}
+  @media (max-width: 680px){ .field.grow{flex:0 0 auto;} }
+  .session-meta{display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:12px; font-size:12.5px; color:var(--chalk-dim);}
+  #saveState[data-state="saving"], #saveState[data-state="dirty"]{color:var(--amber);}
+  #saveState[data-state="saved"]{color:#9adfb8;}
+  #saveState[data-state="error"]{color:#f0a892;}
+  .new-session{margin-top:16px; padding-top:16px; border-top:1px dashed var(--line);}
+  .new-session h3{margin:0 0 12px 0; font-size:15px;}
+  label.check{display:flex; align-items:center; gap:8px; margin-top:12px; font-size:13px; color:var(--chalk-dim);}
+  button.danger{color:#f0a892; border-color:rgba(228,103,75,0.45);}
+  button.danger:hover{color:#ffd0c2; border-color:var(--danger);}
+  .auth-card .tabs{margin-bottom:6px;}
+  .auth-card .tabs .auth-tab{flex:1;}
+  .pill{display:inline-block; font-size:11.5px; padding:2px 9px; border-radius:20px; border:1px solid var(--line);}
+  .pill.ok{color:#9adfb8; border-color:#3d7a5a;}
+  .pill.wait{color:var(--amber); border-color:var(--amber);}
+  tr.pending td{background:rgba(242,169,59,0.06);}
+  .grant-row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:var(--court-navy-2); border-radius:8px; padding:10px 14px; margin-bottom:8px; font-size:13.5px;}
+  .grant-row select{margin:0 4px;}
+  @media print{ #mainNav, #authGate, #pendingGate, #adminView, #sessionBar, #noSessionCard{display:none !important;} }
+
+  @media (max-width: 680px){
+    body{padding-bottom:40px;}
+    .wrap{padding:0 16px;}
+    header.top{padding:26px 16px 18px 16px; margin-bottom:24px;}
+    .brand{font-size:22px;}
+    .tagline{font-size:13px;}
+    section{margin-bottom:30px;}
+    .section-head h2{font-size:17px;}
+    .card{padding:16px;}
+
+    .tabs{flex-wrap:wrap;}
+    .tab-btn, .auth-tab{flex:1 1 auto; text-align:center;}
+
+    .form-row, .settings-grid{flex-direction:column; align-items:stretch; gap:12px;}
+    .form-row > *, .settings-grid > *{width:100%;}
+    input[type=text], input[type=number], input[type=password], input[type=date], select{width:100%;}
+    .checkbox-field{padding-bottom:0;}
+    #manualAddBtn{width:100%;}
+    #generateBtn, #shuffleBtn{width:100%;}
+    .btn-row{flex-direction:column;}
+
+    table{font-size:13px;}
+    th, td{padding:7px 8px;}
+    td input[type=text]{width:110px; min-width:0;}
+
+    .counts-bar{gap:12px 16px;}
+
+    .results-toolbar{flex-direction:column; align-items:stretch;}
+    .export-btns{flex-direction:column; width:100%;}
+    .export-btns button{width:100%;}
+
+    .round-card{flex:1 1 100%; min-width:100%; max-width:100%;}
+    .round-head{padding:12px 16px;}
+    .court{padding:16px; flex-direction:column; gap:16px;}
+    .team-col{padding:0;}
+    .net-divider{width:100%; height:1px; flex:0 0 1px; align-self:stretch; background-image:repeating-linear-gradient(90deg, var(--line) 0 8px, transparent 8px 16px);}
+  }
+
+  @media (max-width: 400px){
+    .brand{font-size:19px;}
+    input[type=text]{min-width:0;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <div class="brand"><span class="dot"></span>Court Manager</div>
+      <div class="tagline">Build a fair volleyball fixture — balanced by tier, gender, and setters.</div>
+    </div>
+    <div class="header-right">
+      <span class="mode-badge" id="modeBadge"></span>
+      <span id="userLabel"></span>
+      <button class="ghost" id="signOutBtn" style="display:none;">Sign out</button>
+    </div>
+  </div>
+  <div class="net-strip"></div>
+</header>
+
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+<nav class="wrap main-nav" id="mainNav" style="display:none;">
+  <button class="nav-btn active" data-view="planner">Sessions</button>
+  <button class="nav-btn" data-view="admin" id="adminNavBtn">Admin</button>
+</nav>
+
+<div class="wrap" id="authGate" style="display:none;">
+  <div class="card auth-card">
+    <div class="tabs">
+      <button class="auth-tab active" data-auth="in">Sign in</button>
+      <button class="auth-tab" data-auth="up">Register</button>
+    </div>
+    <form id="authForm">
+      <div class="field"><label for="authEmail">Email</label><input type="text" id="authEmail" autocomplete="username" inputmode="email"></div>
+      <div class="field"><label for="authPass">Password</label><input type="password" id="authPass" autocomplete="current-password"></div>
+      <div class="auth-msg" id="authMsg" role="alert"></div>
+      <button class="primary" type="submit" id="authBtn" style="width:100%;">Sign in</button>
+    </form>
+    <form id="signupForm" style="display:none;">
+      <div class="hint" style="margin-top:0;">Create an account for your club or team. A superadmin has to approve it before you can use the site.</div>
+      <div class="field"><label for="signupName">Club / team name</label><input type="text" id="signupName" autocomplete="organization" placeholder="e.g. Sportsvalley"></div>
+      <div class="field"><label for="signupEmail">Email</label><input type="text" id="signupEmail" autocomplete="email" inputmode="email"></div>
+      <div class="field"><label for="signupPass">Password (8+ characters)</label><input type="password" id="signupPass" autocomplete="new-password"></div>
+      <div class="auth-msg" id="signupMsg" role="alert"></div>
+      <button class="primary" type="submit" id="signupBtn" style="width:100%;">Create account</button>
+    </form>
+  </div>
+</div>
+
+<div class="wrap" id="pendingGate" style="display:none;">
+  <div class="card auth-card">
+    <h2>Waiting for approval</h2>
+    <p class="hint" id="pendingText" style="margin-top:0;"></p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
+      <button class="primary" id="recheckBtn">Check again</button>
+      <button class="ghost" id="pendingSignOut">Sign out</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="adminView" style="display:none;">
+  <section>
+    <div class="section-head"><span class="idx">A1</span><h2>People</h2></div>
+    <div class="section-sub">New registrations wait here until you approve them. Every approved admin has their own players and sessions.</div>
+    <div class="card">
+      <div class="table-scroll">
+      <table id="adminTable">
+        <thead><tr><th>Name</th><th>Email</th><th>Registered</th><th>Status</th><th>Role</th><th></th></tr></thead>
+        <tbody id="adminUsers"></tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+  <section>
+    <div class="section-head"><span class="idx">A2</span><h2>Who can see whose sessions</h2></div>
+    <div class="section-sub">By default nobody can see another admin’s sessions. Each line is one-way: it lets the first person into the second person’s sessions, not the other way round. Players lists always stay private to their owner.</div>
+    <div class="card">
+      <div id="adminGrants"></div>
+      <h3 style="margin:20px 0 10px 0; font-size:15px;">Give access</h3>
+      <div class="form-row">
+        <div class="field grow"><label for="grantGrantee">Who</label><select id="grantGrantee"></select></div>
+        <div class="field"><label for="grantLevel">Can</label><select id="grantLevel"><option value="0">view</option><option value="1">view and edit</option></select></div>
+        <div class="field grow"><label for="grantOwner">Sessions of</label><select id="grantOwner"></select></div>
+        <button class="primary" id="grantBtn">Give access</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap" id="app" style="display:none;">
+
+  <!-- SESSION BAR -->
+  <section class="sessionbar" id="sessionBar">
+    <div class="card">
+      <div class="form-row">
+        <div class="field grow"><label for="sessionSelect">Session</label><select id="sessionSelect"></select></div>
+        <button class="primary" id="newSessionBtn">＋ New session</button>
+      </div>
+      <div class="form-row" id="sessionDetails" style="margin-top:12px;">
+        <div class="field grow"><label for="sessionName">Name</label><input type="text" id="sessionName" maxlength="80"></div>
+        <div class="field"><label for="sessionDate">Date</label><input type="date" id="sessionDate"></div>
+        <button class="ghost danger" id="deleteSessionBtn">Delete session</button>
+      </div>
+      <div class="session-meta"><span id="sessionMeta"></span><span id="saveState" aria-live="polite"></span></div>
+      <div class="new-session" id="newSessionPanel" style="display:none;">
+        <h3>New session</h3>
+        <div class="form-row">
+          <div class="field grow"><label for="newSessionName">Name</label><input type="text" id="newSessionName" maxlength="80" placeholder="e.g. Funplay"></div>
+          <div class="field"><label for="newSessionDate">Date</label><input type="date" id="newSessionDate"></div>
+          <button class="primary" id="createSessionBtn">Create</button>
+          <button class="ghost" id="cancelSessionBtn">Cancel</button>
+        </div>
+        <label class="check" id="copyFromCurrentWrap"><input type="checkbox" id="copyFromCurrent"> Start with the same settings and players ticked as the current session</label>
+      </div>
+    </div>
+  </section>
+
+  <div class="card" id="noSessionCard" style="display:none;">
+    <h3 style="margin-top:0;">Create your first session</h3>
+    <div class="hint" style="margin:0;">A session is one event — for example “Funplay” on a Saturday. Each session keeps its own date, attendance and fixture, and you can switch between them at any time.</div>
+  </div>
+
+  <!-- SECTION 1: PLAYERS -->
+  <section id="playersSection">
+    <div class="section-head"><span class="idx">01</span><h2>Players</h2></div>
+    <div class="section-sub">Everyone you add is saved. Tick the people who are here today — only they go into this session’s fixture.</div>
+    <div class="card">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="paste">Paste list</button>
+        <button class="tab-btn" data-tab="manual">Add one by one</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-paste">
+        <textarea id="bulkInput" placeholder="Amy Tan, L4, F, setter&#10;Ben Lopez, L2, M&#10;Chris Wu, U, M&#10;Diya Rao, S, F&#10;&#10;or just names, one per line:&#10;Amy Tan&#10;Ben Lopez"></textarea>
+        <div class="hint">
+          One player per line. Format: <code>Name, Tier, Gender, setter (optional)</code> — Tier is <code>S</code>, <code>L4</code>, <code>L3</code>, <code>L2</code>, <code>L1</code> or <code>U</code> (Unknown), Gender is <code>F</code>/<code>M</code>.
+          Add the word <code>setter</code> at the end if they can set. Names already in the list are updated, new names are added, and everyone you paste is ticked as here today.
+        </div>
+        <div style="margin-top:14px;">
+          <button class="primary" id="importBtn">Save &amp; tick as here today</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-manual">
+        <div class="form-row">
+          <div class="field"><label>Name</label><input type="text" id="manualName" placeholder="Player name"></div>
+          <div class="field"><label>Tier</label>
+            <select id="manualTier"></select>
+          </div>
+          <div class="field"><label>Gender</label>
+            <select id="manualGender"><option value="">Select</option><option value="F">F</option><option value="M">M</option></select>
+          </div>
+          <div class="field checkbox-field"><input type="checkbox" id="manualSetter"><label style="text-transform:none; font-size:13px; color:var(--chalk);">Can set</label></div>
+          <button class="primary" id="manualAddBtn">Add player</button>
+        </div>
+      </div>
+
+      <div class="roster-toolbar">
+        <input type="text" id="rosterSearch" placeholder="Search players…" aria-label="Search players">
+        <button class="ghost" id="selectAllBtn">Tick all shown</button>
+        <button class="ghost" id="clearAllBtn">Untick all</button>
+        <span class="here-count" id="hereCount"></span>
+      </div>
+
+      <div class="table-scroll">
+      <table id="rosterTable">
+        <thead>
+          <tr><th>Here today</th><th>Name</th><th>Tier</th><th>Gender</th><th>Setter</th><th>Sessions</th><th></th></tr>
+        </thead>
+        <tbody id="rosterBody"></tbody>
+      </table>
+      </div>
+      <div class="roster-empty" id="rosterEmpty">No players yet — paste a list above to get started.</div>
+
+      <div class="counts-bar" id="countsBar"></div>
+
+    </div>
+  </section>
+
+  <!-- SECTION 2: SETTINGS -->
+  <section id="settingsSection">
+    <div class="section-head"><span class="idx">02</span><h2>Fixture settings</h2></div>
+    <div class="section-sub">Decide how many games, how many teams play each game, and team size.</div>
+    <div class="card">
+      <div class="settings-grid">
+        <div class="field"><label>Number of games</label><input type="number" id="numGames" min="1" value="3" style="width:100px;"></div>
+        <div class="field"><label>Teams per game</label><input type="number" id="teamsPerGame" min="2" value="2" style="width:100px;"></div>
+        <div class="field"><label>Players per team</label><input type="number" id="teamSize" min="1" value="6" style="width:100px;"></div>
+        <div class="field"><label>Max female per team</label><input type="number" id="maxFemalePerTeam" min="0" placeholder="No limit" style="width:120px;"></div>
+        <div class="field checkbox-field"><input type="checkbox" id="randomizeToggle" checked><label style="text-transform:none; font-size:13px; color:var(--chalk);">Random rotation (balanced)</label></div>
+        <div class="btn-row" style="align-self:flex-end; display:flex; gap:8px;">
+          <button class="primary" id="generateBtn">Generate fixture</button>
+          <button class="ghost" id="shuffleBtn" style="display:none;">🔀 Shuffle again</button>
+        </div>
+      </div>
+      <div class="hint" style="margin-top:10px;">Leave "Max female per team" blank for an even, automatic split. With randomize on, each click of "Shuffle again" gives a fresh lineup that still keeps tiers, gender, and games-played fair.</div>
+      <div class="validation-msg" id="validationMsg"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: RESULTS -->
+  <section id="resultsSection" style="display:none;">
+    <div class="section-head"><span class="idx">03</span><h2>Fixture</h2></div>
+    <div class="section-sub" id="resultsSub"></div>
+    <div class="edit-hint" id="editHint">Drag a name onto another team to move them, or click a name to rename it. Duplicate names within a team are flagged in red.</div>
+    <div id="trioWarning"></div>
+    <div class="results-toolbar">
+      <div class="legend"><span class="swatch"></span> Female player</div>
+      <div class="export-btns">
+        <button class="ghost" id="printBtn">Print / Save as PDF</button>
+        <button class="ghost" id="imageBtn">Download as image</button>
+        <button class="ghost" id="excelBtn">Export as Excel</button>
+      </div>
+    </div>
+    <div id="exportCapture">
+      <div id="exportTitle">Court Manager — Fixture</div>
+      <div id="results"></div>
+    </div>
+
+    <div class="card" id="recordCard" style="margin-top:26px;">
+      <h3 style="margin-top:0; font-size:15px;">Player records — copy &amp; re-import</h3>
+      <div class="hint" style="margin-top:0;">The players who are here today. Format: <code>Name, Tier, Gender, setter</code> (setter only when applicable). Copy this, tweak any line, then paste it back into <b>Paste list</b> above — players are matched by name, so nobody is entered twice.</div>
+      <textarea id="recordText" readonly spellcheck="false"></textarea>
+      <div style="margin-top:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button class="primary" id="copyRecordBtn">Copy records</button>
+        <span class="hint" id="copyMsg" style="margin:0;"></span>
+      </div>
+    </div>
+
+    <div class="card" id="countCard" style="margin-top:26px;">
+      <h3 style="margin-top:0; font-size:15px;">Count this session</h3>
+      <div class="hint" style="margin-top:0;" id="countHint"></div>
+      <div style="margin-top:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button class="primary" id="countBtn">Count this session</button>
+        <button class="ghost" id="undoCountBtn" style="display:none;">Undo count</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:26px;">
+      <h3 style="margin-top:0; font-size:15px;">Games played summary</h3>
+      <div class="table-scroll">
+      <table class="summary-table" id="summaryTable">
+        <thead><tr><th>Player</th><th>Games played</th><th>Sat out</th><th>Different teammates</th><th>Most repeated teammate</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// ---------- Skill tiers (single source of truth) ----------
+const TIERS = [
+  {v:'S',  score:5,   label:'S — Very good, not clumsy, reliable',                                   color:'#E85D75', aliases:['s','very good']},
+  {v:'L4', score:4,   label:'L4 — Consistent saves, spikes, set, all-rounder, first ball cantik',    color:'#C77DFF', aliases:['l4','level 4']},
+  {v:'L3', score:3,   label:'L3 — Consistent first ball & serves, can kejar bola, buang badan',      color:'#6C8CFF', aliases:['l3','level 3']},
+  {v:'L2', score:2,   label:'L2 — Beginner, but can first ball & serves',                            color:'#3FC1C9', aliases:['l2','level 2']},
+  {v:'L1', score:1,   label:'L1 — Beginner, clumsy first ball & serves',                             color:'#7BD389', aliases:['l1','level 1']},
+  {v:'U',  score:2.5, label:'Unknown',                                                               color:'#7C8AA0', aliases:['u','unknown']}
+];
+function tierScore(tier){ const t = TIERS.find(x=>x.v===tier); return t ? t.score : 2.5; }
+const TIER_ORDER = TIERS.map(t=>t.v);
+function parseTier(text){
+  const x = text.trim().toLowerCase();
+  const hit = TIERS.find(t=>t.aliases.includes(x));
+  return hit ? hit.v : null;
+}
+function tierOptions(selected){
+  return TIERS.map(t=>`<option value="${t.v}" ${t.v===selected?'selected':''}>${t.label}</option>`).join('');
+}
+
+// =====================================================================
+// Website layer v2: accounts, sessions, sharing, player list
+// =====================================================================
+const CFG = window.COURT_CONFIG || {};
+const SB_CONFIGURED = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && /^https?:\/\//.test(CFG.SUPABASE_URL));
+let MODE = 'local';   // 'cloud' = Supabase, 'local' = this browser only (used until config.js is filled in)
+let sb = null;        // Supabase client (cloud mode)
+let Data = null;      // active data layer: SupabaseData or LocalData
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r=>setTimeout(r, ms));
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+function uuid(){
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c=>{ const r=Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); });
+}
+function cleanName(n){ return String(n||'').trim().replace(/\s+/g,' '); }
+function nameKey(n){ return cleanName(n).toLowerCase(); }
+function todayStr(){
+  const d = new Date(), pad = x=>String(x).padStart(2,'0');
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+}
+
+function friendlyError(e){
+  const code = e && e.code, msg = (e && e.message) || String(e);
+  if(code==='23505' || /duplicate key/i.test(msg)){
+    return /access_grants/.test(msg) ? 'That access already exists — change it in the list instead.' : 'A player with that name already exists.';
+  }
+  if(/Only the owner|Superadmins only|cannot remove your own|Version 1/i.test(msg)) return msg;
+  if(code==='42501' || /permission denied|row-level security/i.test(msg)) return 'Not allowed — your account may not be approved yet, or you do not have access to this.';
+  if(code==='PGRST116') return 'Nothing was changed — it may have been removed, or you may not have permission.';
+  if(code==='PGRST205' || code==='42P01') return 'The database tables are missing. Run supabase/schema.sql in the Supabase SQL editor.';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'Could not reach the database. Check your internet connection.';
+  return msg;
+}
+function notify(msg, kind){
+  const wrap = $('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind==='error' ? ' error' : '');
+  el.setAttribute('role', kind==='error' ? 'alert' : 'status');
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(()=>el.remove(), kind==='error' ? 7000 : 3500);
+}
+
+// ---------- Data layer 1: Supabase ----------
+const SESSION_LIST_COLS = 'id, owner_id, name, played_on, counted_at, updated_at';
+const SupabaseData = {
+  async getProfile(uid){
+    const {data, error} = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+    if(error) throw error; return data;
+  },
+  async listProfiles(){
+    const {data, error} = await sb.from('profiles').select('id, email, display_name, role, approved, created_at').order('created_at');
+    if(error) throw error; return data;
+  },
+  async setUser(id, approved, role){
+    const {error} = await sb.rpc('admin_set_user', {p_user:id, p_approved:approved, p_role:role});
+    if(error) throw error;
+  },
+  async listGrants(){
+    const {data, error} = await sb.from('access_grants').select('*').order('created_at');
+    if(error) throw error; return data;
+  },
+  async addGrant(ownerId, granteeId, canEdit){
+    const {error} = await sb.from('access_grants').insert({owner_id:ownerId, grantee_id:granteeId, can_edit:!!canEdit});
+    if(error) throw error;
+  },
+  async updateGrant(id, canEdit){
+    const {error} = await sb.from('access_grants').update({can_edit:!!canEdit}).eq('id', id);
+    if(error) throw error;
+  },
+  async removeGrant(id){
+    const {error} = await sb.from('access_grants').delete().eq('id', id);
+    if(error) throw error;
+  },
+  async listPlayers(){
+    const {data, error} = await sb.from('players').select('*').order('name');
+    if(error) throw error; return data;
+  },
+  async insertPlayers(rows){
+    if(!rows.length) return [];
+    const {data, error} = await sb.from('players').insert(rows).select();
+    if(error) throw error; return data;
+  },
+  async updatePlayer(id, patch){
+    const {data, error} = await sb.from('players').update(patch).eq('id', id).select().single();
+    if(error) throw error; return data;
+  },
+  async deletePlayer(id){
+    const {error} = await sb.from('players').delete().eq('id', id);
+    if(error) throw error;
+  },
+  async listSessions(){
+    const {data, error} = await sb.from('sessions').select(SESSION_LIST_COLS)
+      .order('played_on', {ascending:false}).order('created_at', {ascending:false});
+    if(error) throw error; return data;
+  },
+  async getSession(id){
+    const {data, error} = await sb.from('sessions').select('*').eq('id', id).single();
+    if(error) throw error; return data;
+  },
+  async createSession(row){
+    const {data, error} = await sb.from('sessions').insert(row).select().single();
+    if(error) throw error; return data;
+  },
+  // Returns the updated row, or null when somebody else saved first (version no longer matches).
+  async updateSession(id, patch, version){
+    const {data, error} = await sb.from('sessions').update(patch).eq('id', id).eq('version', version).select('id, version, updated_at');
+    if(error) throw error;
+    return (data && data[0]) || null;
+  },
+  async deleteSession(id){
+    const {error} = await sb.from('sessions').delete().eq('id', id);
+    if(error) throw error;
+  },
+  async finalize(id, entries){
+    const {error} = await sb.rpc('finalize_session', {p_session:id, p_players:entries});
+    if(error) throw error;
+  },
+  async unfinalize(id){
+    const {error} = await sb.rpc('unfinalize_session', {p_session:id});
+    if(error) throw error;
+  }
+};
+
+// ---------- Data layer 2: this browser only (used when config.js is not filled in) ----------
+const LOCAL_ME = {id:'local-user', email:'', display_name:'You', role:'admin', approved:true};
+const LocalData = {
+  async getProfile(){ return LOCAL_ME; },
+  async listProfiles(){ return [LOCAL_ME]; },
+  async listGrants(){ return []; },
+  _players(){ return LS.get('cm_players', []); },
+  _sessions(){ return LS.get('cm_sessions2', []); },
+  _save(k, v){ LS.set(k, v); },
+  _clean(s){ const c = Object.assign({}, s); delete c.entries; return JSON.parse(JSON.stringify(c)); },
+  _recount(players, sessions){
+    players.forEach(p=>{
+      const mine = sessions.filter(s=>(s.entries||[]).some(e=>e.player_id===p.id));
+      p.sessions_played = mine.length;
+      p.last_played_on = mine.map(s=>s.played_on).sort().pop() || null;
+    });
+  },
+  async listPlayers(){ return this._players(); },
+  async insertPlayers(rows){
+    const all = this._players(), keys = new Set(all.map(p=>nameKey(p.name))), out = [];
+    rows.forEach(r=>{
+      const k = nameKey(r.name);
+      if(keys.has(k)) throw {code:'23505', message:'duplicate key value'};
+      keys.add(k);
+      out.push({id:uuid(), name:cleanName(r.name), tier:r.tier||'U', gender:r.gender||null, can_set:!!r.can_set, sessions_played:0, last_played_on:null});
+    });
+    this._save('cm_players', all.concat(out));
+    return out;
+  },
+  async updatePlayer(id, patch){
+    const all = this._players(), p = all.find(x=>x.id===id);
+    if(!p) throw {code:'PGRST116', message:'not found'};
+    if(patch.name!==undefined && all.some(x=>x.id!==id && nameKey(x.name)===nameKey(patch.name))) throw {code:'23505', message:'duplicate key value'};
+    Object.assign(p, patch);
+    this._save('cm_players', all);
+    return p;
+  },
+  async deletePlayer(id){
+    const sessions = this._sessions();
+    sessions.forEach(s=>{ s.entries = (s.entries||[]).filter(e=>e.player_id!==id); });
+    this._save('cm_sessions2', sessions);
+    this._save('cm_players', this._players().filter(p=>p.id!==id));
+  },
+  async listSessions(){
+    return this._sessions()
+      .sort((a,b)=> (a.played_on<b.played_on?1:a.played_on>b.played_on?-1:0) || (b.created_at<a.created_at?-1:1))
+      .map(s=>({id:s.id, owner_id:s.owner_id, name:s.name, played_on:s.played_on, counted_at:s.counted_at, updated_at:s.updated_at}));
+  },
+  async getSession(id){
+    const s = this._sessions().find(x=>x.id===id);
+    if(!s) throw {code:'PGRST116', message:'not found'};
+    return this._clean(s);
+  },
+  async createSession(row){
+    const all = this._sessions(), now = new Date().toISOString();
+    const s = Object.assign({
+      id:uuid(), owner_id:LOCAL_ME.id, name:'Session', played_on:todayStr(), attendee_ids:[], settings:{}, roster:[], fixture:null,
+      counted_at:null, version:1, created_at:now, updated_at:now, entries:[]
+    }, row);
+    all.push(s); this._save('cm_sessions2', all);
+    return this._clean(s);
+  },
+  async updateSession(id, patch, version){
+    const all = this._sessions(), s = all.find(x=>x.id===id);
+    if(!s || s.version!==version) return null;
+    const dateChanged = patch.played_on!==undefined && patch.played_on!==s.played_on;
+    Object.assign(s, patch);
+    s.version += 1; s.updated_at = new Date().toISOString();
+    this._save('cm_sessions2', all);
+    if(dateChanged){ const pl = this._players(); this._recount(pl, all); this._save('cm_players', pl); }
+    return {id:s.id, version:s.version, updated_at:s.updated_at};
+  },
+  async deleteSession(id){
+    const sessions = this._sessions().filter(s=>s.id!==id), players = this._players();
+    this._recount(players, sessions);
+    this._save('cm_sessions2', sessions); this._save('cm_players', players);
+  },
+  async finalize(id, entries){
+    const all = this._sessions(), s = all.find(x=>x.id===id), players = this._players();
+    const mine = new Set(players.map(p=>p.id));
+    s.entries = entries.filter(e=>mine.has(e.player_id));
+    s.counted_at = new Date().toISOString(); s.version += 1;
+    this._recount(players, all);
+    this._save('cm_sessions2', all); this._save('cm_players', players);
+  },
+  async unfinalize(id){
+    const all = this._sessions(), s = all.find(x=>x.id===id), players = this._players();
+    s.entries = []; s.counted_at = null; s.version += 1;
+    this._recount(players, all);
+    this._save('cm_sessions2', all); this._save('cm_players', players);
+  }
+};
+
+// ---------- Who is signed in, and what they can reach ----------
+let me = null;                     // my profile
+let profilesById = new Map();      // profiles I am allowed to see (me, owners who shared with me, everyone for a superadmin)
+let grantsToMe = new Map();        // owner_id -> can_edit   (owners who let me into their sessions)
+let sessionList = [];              // sessions I can open (mine + shared with me), light columns only
+let cur = null;                    // the open session (full row)
+
+function accessOf(ownerId){
+  if(me && ownerId===me.id) return 'owner';
+  if(grantsToMe.has(ownerId)) return grantsToMe.get(ownerId) ? 'edit' : 'view';
+  return 'none';
+}
+function curAccess(){ return cur ? accessOf(cur.owner_id) : 'none'; }
+function isOwner(){ return curAccess()==='owner'; }
+function canEdit(){ const a = curAccess(); return a==='owner' || a==='edit'; }
+function personName(id){
+  const p = profilesById.get(id);
+  return p ? (p.display_name || p.email || 'Unnamed') : 'another admin';
+}
+
+// ---------- Player list state ----------
+// dbPlayers : everyone the signed-in admin has saved (each with a local numeric id used by the fixture code)
+// players   : the roster of the fixture on screen (a snapshot, so a stored fixture still reads correctly later)
+let dbPlayers = [];
+let players = [];
+let idCounter = 1;
+
+function attendees(){ return dbPlayers.filter(p=>p.attending); }
+// Who a fixture would be generated from: the owner's ticked players, or — for someone with edit access — the stored roster.
+function pool(){
+  if(isOwner()) return attendees();
+  return ((cur && cur.roster) || []).map(r=>Object.assign({}, r));
+}
+function persistAttendance(){
+  if(isOwner()) queueSave({attendee_ids: attendees().map(p=>p.dbId)});
+}
+
+function toLocal(row){
+  return {id:idCounter++, dbId:row.id, name:row.name, tier:row.tier||'U', gender:row.gender||'',
+          setter:!!row.can_set, sessions:row.sessions_played||0, lastPlayed:row.last_played_on||null, attending:false};
+}
+// Bring dbPlayers in line with rows from the database. partial=true means "these rows only"
+// (after an insert/update); otherwise rows is the complete list and missing players are dropped.
+function mergeRows(rows, opts){
+  const partial = !!(opts && opts.partial);
+  const byDb = new Map(dbPlayers.map(p=>[p.dbId, p]));
+  const seen = new Set();
+  rows.forEach(r=>{
+    seen.add(r.id);
+    const p = byDb.get(r.id);
+    if(!p){ dbPlayers.push(toLocal(r)); return; }
+    p.name = r.name; p.tier = r.tier||'U'; p.gender = r.gender||''; p.setter = !!r.can_set;
+    p.sessions = r.sessions_played||0; p.lastPlayed = r.last_played_on||null;
+  });
+  if(!partial) dbPlayers = dbPlayers.filter(p=>seen.has(p.dbId));
+  dbPlayers.sort((a,b)=>a.name.localeCompare(b.name, undefined, {sensitivity:'base'}));
+}
+
+// ---------- Saving the open session (automatic) ----------
+let saveTimer = null, saving = false, pendingPatch = {}, countStale = false;
+
+function setSaveState(s){
+  const el = $('saveState'); if(!el) return;
+  el.dataset.state = s;
+  el.textContent = {idle:'', dirty:'Unsaved changes…', saving:'Saving…', saved:'All changes saved ✓', error:'Could not save — change something to retry'}[s] || '';
+}
+function queueSave(patch){
+  if(!cur || !canEdit()) return;
+  Object.assign(pendingPatch, patch);
+  setSaveState('dirty');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 600);
+}
+async function flushSave(){
+  clearTimeout(saveTimer);
+  if(saving){ saveTimer = setTimeout(flushSave, 120); return; }
+  if(!cur || !Object.keys(pendingPatch).length) return;
+  const patch = pendingPatch, target = cur;
+  pendingPatch = {};
+  saving = true; setSaveState('saving');
+  let retry = false;
+  try{
+    const row = await Data.updateSession(target.id, patch, target.version);
+    if(!row){
+      saving = false;
+      notify('Someone else changed this session at the same moment, so it was reloaded. Please repeat your last change.', 'error');
+      pendingPatch = {};
+      await openSession(target.id, {reload:true});
+      return;
+    }
+    Object.assign(target, patch);
+    target.version = row.version; target.updated_at = row.updated_at;
+    if(cur===target){
+      setSaveState(Object.keys(pendingPatch).length ? 'dirty' : 'saved');
+      retry = Object.keys(pendingPatch).length>0;
+    }
+  }catch(err){
+    pendingPatch = Object.assign({}, patch, pendingPatch);
+    setSaveState('error');
+    notify(friendlyError(err), 'error');
+  }finally{ saving = false; }
+  if(retry) saveTimer = setTimeout(flushSave, 250);
+}
+async function flushAll(){
+  clearTimeout(saveTimer);
+  while(saving) await sleep(40);
+  await flushSave();
+  while(saving) await sleep(40);
+}
+
+// ---------- Settings and fixture <-> stored form ----------
+function serializeSettings(){
+  return {
+    numGames: $('numGames').value, teamsPerGame: $('teamsPerGame').value, teamSize: $('teamSize').value,
+    maxFemalePerTeam: $('maxFemalePerTeam').value, randomize: $('randomizeToggle').checked
+  };
+}
+function applySettings(s){
+  s = s || {};
+  $('numGames').value = s.numGames || 3;
+  $('teamsPerGame').value = s.teamsPerGame || 2;
+  $('teamSize').value = s.teamSize || 6;
+  $('maxFemalePerTeam').value = s.maxFemalePerTeam || '';
+  $('randomizeToggle').checked = s.randomize !== false;
+}
+function serializeRoster(){
+  return players.map(p=>({id:p.id, dbId:p.dbId||null, name:p.name, tier:p.tier, gender:p.gender, setter:!!p.setter}));
+}
+function serializeFixture(){
+  return {rounds: lastRounds.map(r=>({round:r.round, teams:r.teams.map(t=>t.map(p=>p.id)), sitting:(r.sitting||[]).map(p=>p.id)}))};
+}
+function deriveCounts(rounds, list){
+  const gp = {}, so = {};
+  list.forEach(p=>{ gp[p.id] = 0; });
+  rounds.forEach(r=>r.teams.forEach(t=>t.forEach(p=>{ gp[p.id] = (gp[p.id]||0)+1; })));
+  list.forEach(p=>{ so[p.id] = rounds.length - gp[p.id]; });
+  return {gp, so};
+}
+['numGames','teamsPerGame','teamSize','maxFemalePerTeam','randomizeToggle'].forEach(id=>{
+  $(id).addEventListener('input', ()=>{ if(canEdit()) queueSave({settings: serializeSettings()}); });
+  $(id).addEventListener('change', ()=>{ if(canEdit()) queueSave({settings: serializeSettings()}); });
+});
+
+function onFixtureChanged(opts){
+  const patch = {fixture: serializeFixture()};
+  if(!opts || opts.roster!==false) patch.roster = serializeRoster();
+  if(opts && opts.settings) patch.settings = serializeSettings();
+  if(cur && cur.counted_at){ countStale = true; }
+  queueSave(patch);
+  renderCountCard();
+}
+
+function restoreFixture(){
+  const fx = cur && cur.fixture, roster = (cur && cur.roster) || [];
+  if(fx && Array.isArray(fx.rounds) && fx.rounds.length && roster.length){
+    const map = new Map(roster.map(r=>[r.id, Object.assign({}, r)]));
+    players = [...map.values()];
+    lastRounds = fx.rounds.map(r=>({
+      round:r.round,
+      teams:r.teams.map(t=>t.map(id=>map.get(id)).filter(Boolean)),
+      sitting:(r.sitting||[]).map(id=>map.get(id)).filter(Boolean)
+    }));
+    const c = deriveCounts(lastRounds, players);
+    lastGamesPlayed = c.gp; lastSitOuts = c.so;
+    renderResults(lastRounds, lastGamesPlayed, lastSitOuts, {scroll:false});
+    $('shuffleBtn').style.display = canEdit() ? 'inline-block' : 'none';
+  } else {
+    players = []; lastRounds = null; lastGamesPlayed = null; lastSitOuts = null;
+    $('resultsSection').style.display = 'none';
+    $('results').innerHTML = ''; $('trioWarning').innerHTML = '';
+    $('shuffleBtn').style.display = 'none';
+  }
+}
+
+// ---------- Sessions: list, open, create, delete ----------
+async function refreshSessionList(){ sessionList = await Data.listSessions(); }
+
+async function openSession(id, opts){
+  if(!(opts && opts.reload) && cur && cur.id!==id){ await flushAll(); }
+  pendingPatch = {};
+  let row;
+  try{ row = await Data.getSession(id); }
+  catch(err){ notify(friendlyError(err), 'error'); return false; }
+  cur = row; countStale = false;
+  if(me) LS.set('cm_last_session_'+me.id, id);
+  setSaveState('idle');
+  applySessionToUI();
+  return true;
+}
+
+function applySessionToUI(){
+  const ids = new Set((cur && cur.attendee_ids) || []);
+  dbPlayers.forEach(p=>{ p.attending = ids.has(p.dbId); });
+  if(cur){ applySettings(cur.settings); restoreFixture(); }
+  else {
+    players = []; lastRounds = null; lastGamesPlayed = null; lastSitOuts = null;
+    $('resultsSection').style.display = 'none'; $('results').innerHTML = ''; $('trioWarning').innerHTML = '';
+  }
+  renderSessionBar();
+  applyPermissions();
+  renderRoster();
+  renderCountCard();
+}
+
+function renderSessionSelect(){
+  const sel = $('sessionSelect');
+  const opt = s=>`<option value="${escapeHtml(s.id)}" ${cur && cur.id===s.id ? 'selected' : ''}>${escapeHtml(s.played_on)} · ${escapeHtml(s.name)}</option>`;
+  const mine = sessionList.filter(s=>s.owner_id===me.id);
+  let html = mine.length ? `<optgroup label="My sessions">${mine.map(opt).join('')}</optgroup>` : '';
+  const owners = [...new Set(sessionList.filter(s=>s.owner_id!==me.id).map(s=>s.owner_id))];
+  owners.forEach(oid=>{
+    const rows = sessionList.filter(s=>s.owner_id===oid);
+    html += `<optgroup label="${escapeHtml(personName(oid))} — ${grantsToMe.get(oid) ? 'you can edit' : 'view only'}">${rows.map(opt).join('')}</optgroup>`;
+  });
+  sel.innerHTML = html || '<option value="">No sessions yet</option>';
+  if(cur) sel.value = cur.id;
+}
+
+function renderSessionBar(){
+  renderSessionSelect();
+  const owner = isOwner(), has = !!cur;
+  $('sessionDetails').style.display = has ? '' : 'none';
+  $('sessionName').value = has ? cur.name : '';
+  $('sessionDate').value = has ? cur.played_on : '';
+  $('sessionName').disabled = !owner; $('sessionDate').disabled = !owner;
+  $('deleteSessionBtn').style.display = owner ? '' : 'none';
+  const meta = $('sessionMeta');
+  if(!has) meta.textContent = '';
+  else if(owner) meta.textContent = cur.counted_at ? 'Your session · counted in everyone’s Sessions total' : 'Your session · not counted in Sessions totals yet';
+  else meta.textContent = `Owned by ${personName(cur.owner_id)} · you can ${canEdit() ? 'view and edit' : 'only view'} this session`;
+  $('noSessionCard').style.display = has ? 'none' : '';
+  if(!has) showNewSessionPanel(true);
+}
+
+// Show or hide parts of the page according to what the signed-in person may do with the open session
+function applyPermissions(){
+  const has = !!cur, owner = isOwner(), edit = canEdit();
+  $('playersSection').style.display = (has && owner) ? '' : 'none';
+  $('settingsSection').style.display = has ? '' : 'none';
+  ['numGames','teamsPerGame','teamSize','maxFemalePerTeam','randomizeToggle'].forEach(id=>{ $(id).disabled = !edit; });
+  $('recordCard').style.display = owner ? '' : 'none';
+  $('editHint').textContent = edit
+    ? 'Drag a name onto another team to move them, or click a name to rename it. Duplicate names within a team are flagged in red. Changes save automatically.'
+    : 'View only — you can export or print this fixture, but not change it.';
+  validateSettings();
+}
+
+function showNewSessionPanel(show){
+  const panel = $('newSessionPanel');
+  panel.style.display = show ? '' : 'none';
+  if(show){
+    if(!$('newSessionDate').value) $('newSessionDate').value = todayStr();
+    const canCopy = !!(cur && isOwner());
+    $('copyFromCurrentWrap').style.display = canCopy ? '' : 'none';
+    $('copyFromCurrent').checked = canCopy;
+    $('cancelSessionBtn').style.display = cur ? '' : 'none';
+  }
+}
+$('newSessionBtn').addEventListener('click', ()=>showNewSessionPanel($('newSessionPanel').style.display==='none'));
+$('cancelSessionBtn').addEventListener('click', ()=>showNewSessionPanel(false));
+$('createSessionBtn').addEventListener('click', async ()=>{
+  const btn = $('createSessionBtn');
+  const name = cleanName($('newSessionName').value);
+  if(!name){ notify('Give the session a name, for example “Funplay”.', 'error'); return; }
+  const row = {name, played_on: $('newSessionDate').value || todayStr()};
+  btn.disabled = true;
+  try{
+    if($('copyFromCurrent').checked && cur && isOwner()){
+      await flushAll();
+      row.settings = cur.settings || {}; row.attendee_ids = cur.attendee_ids || [];
+    }
+    const created = await Data.createSession(row);
+    await refreshSessionList();
+    $('newSessionName').value = ''; $('newSessionDate').value = '';
+    showNewSessionPanel(false);
+    await openSession(created.id);
+    notify(`Session “${name}” created.`);
+  }catch(err){ notify(friendlyError(err), 'error'); }
+  finally{ btn.disabled = false; }
+});
+
+$('sessionSelect').addEventListener('change', async e=>{
+  if(!e.target.value) return;
+  showNewSessionPanel(false);
+  await openSession(e.target.value);
+});
+
+$('sessionName').addEventListener('change', ()=>{
+  if(!isOwner()) return;
+  const v = cleanName($('sessionName').value);
+  if(!v){ $('sessionName').value = cur.name; return; }
+  $('sessionName').value = v;
+  if(v===cur.name && !pendingPatch.name) return;
+  const it = sessionList.find(s=>s.id===cur.id); if(it) it.name = v;
+  renderSessionSelect();
+  queueSave({name:v});
+});
+$('sessionDate').addEventListener('change', ()=>{
+  if(!isOwner()) return;
+  const v = $('sessionDate').value;
+  if(!v){ $('sessionDate').value = cur.played_on; return; }
+  const it = sessionList.find(s=>s.id===cur.id); if(it) it.played_on = v;
+  renderSessionSelect();
+  queueSave({played_on:v});
+});
+
+$('deleteSessionBtn').addEventListener('click', async ()=>{
+  if(!cur || !isOwner()) return;
+  const msg = `Delete “${cur.name}” (${cur.played_on})? Its fixture is removed` +
+    (cur.counted_at ? ', and every player in it loses one from their Sessions count.' : '.');
+  if(!confirm(msg)) return;
+  const id = cur.id;
+  try{
+    clearTimeout(saveTimer); await flushAll(); pendingPatch = {};
+    await Data.deleteSession(id);
+    cur = null;
+    await refreshSessionList();
+    mergeRows(await Data.listPlayers());
+    notify('Session deleted.');
+    await chooseInitialSession();
+  }catch(err){ notify(friendlyError(err), 'error'); }
+});
+
+async function chooseInitialSession(){
+  const last = me ? LS.get('cm_last_session_'+me.id, null) : null;
+  const pick = sessionList.find(s=>s.id===last) || sessionList.find(s=>s.owner_id===me.id) || sessionList[0];
+  if(pick && await openSession(pick.id, {reload:true})) return;
+  cur = null; applySessionToUI();
+}
+
+// ---------- Counting a session (adds 1 to "Sessions" for everyone in the fixture) ----------
+function renderCountCard(){
+  const card = $('countCard');
+  const show = !!(cur && isOwner() && lastRounds && lastRounds.length);
+  card.style.display = show ? '' : 'none';
+  if(!show) return;
+  const n = players.filter(p=>p.dbId).length, counted = !!cur.counted_at;
+  $('countHint').textContent = counted
+    ? (countStale ? 'The fixture changed after it was counted. Press “Update count” to refresh everyone’s Sessions and games.'
+                  : `Counted — each of the ${n} players in this fixture has this session in their Sessions total.`)
+    : `Adds 1 to “Sessions” for each of the ${n} players in this fixture, dated ${cur.played_on}. Press it once, after the lineup is final. You can undo it.`;
+  $('countBtn').textContent = counted ? 'Update count' : 'Count this session';
+  $('countBtn').disabled = counted && !countStale;
+  $('undoCountBtn').style.display = counted ? '' : 'none';
+}
+
+async function reloadCurrentRow(){
+  const fresh = await Data.getSession(cur.id);
+  cur = fresh;
+}
+
+$('countBtn').addEventListener('click', async ()=>{
+  if(!cur || !isOwner() || !lastRounds || !lastRounds.length) return;
+  const btn = $('countBtn'); btn.disabled = true;
+  const played = {};
+  lastRounds.forEach(r=>r.teams.forEach(t=>t.forEach(p=>{ played[p.id] = (played[p.id]||0)+1; })));
+  const entries = players.filter(p=>p.dbId).map(p=>({player_id:p.dbId, games_played:played[p.id]||0}));
+  try{
+    await flushAll();
+    await Data.finalize(cur.id, entries);
+    await reloadCurrentRow();
+    countStale = false;
+    mergeRows(await Data.listPlayers());
+    await refreshSessionList();
+    renderRoster(); renderSessionBar(); renderCountCard();
+    notify(`Counted for ${entries.length} players.`);
+  }catch(err){ notify(friendlyError(err), 'error'); renderCountCard(); }
+});
+$('undoCountBtn').addEventListener('click', async ()=>{
+  if(!cur || !isOwner() || !cur.counted_at) return;
+  if(!confirm('Undo the count? Every player in this session loses one from their Sessions total.')) return;
+  try{
+    await flushAll();
+    await Data.unfinalize(cur.id);
+    await reloadCurrentRow();
+    countStale = false;
+    mergeRows(await Data.listPlayers());
+    await refreshSessionList();
+    renderRoster(); renderSessionBar(); renderCountCard();
+    notify('Count undone.');
+  }catch(err){ notify(friendlyError(err), 'error'); }
+});
+
+// ---------- Tabs (paste / add one by one) ----------
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    $('tab-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ---------- Add / import players (saved to the database) ----------
+function parseRecordLine(line){
+  const parts = line.split(',').map(p=>p.trim()).filter(p=>p.length>0);
+  if(!parts.length) return null;
+  const e = {name:cleanName(parts[0]), tier:undefined, gender:undefined, setter:undefined};
+  for(let i=1;i<parts.length;i++){
+    const p = parts[i].toLowerCase();
+    const t = parseTier(p);
+    if(t) e.tier = t;
+    else if(p==='f'||p==='female') e.gender = 'F';
+    else if(p==='m'||p==='male') e.gender = 'M';
+    else if(/setter|^y$|yes/.test(p)) e.setter = true;
+  }
+  // A complete record (tier + gender) without the word "setter" means "not a setter",
+  // so deleting ", setter" from a copied line removes the flag when it is pasted back.
+  if(e.tier!==undefined && e.gender!==undefined && e.setter===undefined) e.setter = false;
+  return e.name ? e : null;
+}
+
+// entries: [{name, tier?, gender?, setter?}] — fields left undefined are not changed for existing players.
+async function upsertEntries(entries){
+  const merged = new Map();
+  entries.forEach(e=>{
+    const k = nameKey(e.name), prev = merged.get(k) || {name:e.name};
+    Object.keys(e).forEach(f=>{ if(e[f]!==undefined) prev[f] = e[f]; });
+    merged.set(k, prev);
+  });
+  const existing = new Map(dbPlayers.map(p=>[nameKey(p.name), p]));
+  const toInsert = [], toUpdate = [];
+  merged.forEach((e,k)=>{
+    const ex = existing.get(k);
+    if(ex){
+      const patch = {};
+      if(e.tier!==undefined && e.tier!==ex.tier) patch.tier = e.tier;
+      if(e.gender!==undefined && e.gender!==ex.gender) patch.gender = e.gender;
+      if(e.setter!==undefined && e.setter!==ex.setter) patch.can_set = e.setter;
+      toUpdate.push({p:ex, patch});
+    } else {
+      toInsert.push({name:e.name, tier:e.tier||'U', gender:e.gender||null, can_set:!!e.setter});
+    }
+  });
+  let added = 0, updated = 0;
+  try{
+    if(toInsert.length){
+      const rows = await Data.insertPlayers(toInsert);
+      mergeRows(rows, {partial:true});
+      rows.forEach(r=>{ const p = dbPlayers.find(x=>x.dbId===r.id); if(p) p.attending = true; });
+      added = rows.length;
+    }
+    for(const {p, patch} of toUpdate){
+      p.attending = true;
+      if(Object.keys(patch).length){
+        mergeRows([await Data.updatePlayer(p.dbId, patch)], {partial:true});
+        syncSnapshot(p);
+        updated++;
+      }
+    }
+  } finally {
+    persistAttendance();
+    renderRoster();
+  }
+  return {added, updated, total:merged.size};
+}
+
+$('importBtn').addEventListener('click', async ()=>{
+  const btn = $('importBtn'), box = $('bulkInput');
+  const entries = box.value.split('\n').map(l=>l.trim()).filter(Boolean).map(parseRecordLine).filter(Boolean);
+  if(!entries.length) return;
+  btn.disabled = true;
+  try{
+    const r = await upsertEntries(entries);
+    box.value = '';
+    notify(`${r.added} added, ${r.updated} updated — ${r.total} ticked as here today.`);
+  }catch(err){ notify(friendlyError(err), 'error'); }
+  finally{ btn.disabled = false; }
+});
+
+$('manualAddBtn').addEventListener('click', async ()=>{
+  const btn = $('manualAddBtn');
+  const name = cleanName($('manualName').value);
+  if(!name) return;
+  const gender = $('manualGender').value;
+  btn.disabled = true;
+  try{
+    await upsertEntries([{name, tier:$('manualTier').value, gender:gender||undefined, setter:$('manualSetter').checked}]);
+    $('manualName').value = ''; $('manualGender').value = ''; $('manualSetter').checked = false;
+    notify(`${name} saved and ticked as here today.`);
+  }catch(err){ notify(friendlyError(err), 'error'); }
+  finally{ btn.disabled = false; }
+});
+
+// ---------- Edit / delete a saved player ----------
+// If this player is in the fixture on screen, keep that copy (and the stored roster) in step.
+function syncSnapshot(p){
+  const snap = players.find(x=>x.dbId && x.dbId===p.dbId);
+  if(!snap) return;
+  const changed = snap.name!==p.name || snap.tier!==p.tier || snap.gender!==p.gender || !!snap.setter!==!!p.setter;
+  if(!changed) return;
+  snap.name = p.name; snap.tier = p.tier; snap.gender = p.gender; snap.setter = !!p.setter;
+  if(lastRounds){
+    renderResults(lastRounds, lastGamesPlayed, lastSitOuts, {scroll:false});
+    queueSave({roster: serializeRoster()});
+  }
+}
+
+// patch uses the page's field names: name, tier, gender, setter
+async function savePlayerPatch(p, patch){
+  if('name' in patch){
+    patch.name = cleanName(patch.name);
+    if(!patch.name){ renderRoster(); return false; }
+    if(patch.name===p.name) return true;
+    if(dbPlayers.some(x=>x!==p && nameKey(x.name)===nameKey(patch.name))){
+      notify(`A player named "${patch.name}" already exists.`, 'error');
+      renderRoster(); return false;
+    }
+  }
+  const dbPatch = {};
+  if('name' in patch) dbPatch.name = patch.name;
+  if('tier' in patch) dbPatch.tier = patch.tier;
+  if('gender' in patch) dbPatch.gender = patch.gender || null;
+  if('setter' in patch) dbPatch.can_set = !!patch.setter;
+  try{
+    mergeRows([await Data.updatePlayer(p.dbId, dbPatch)], {partial:true});
+    syncSnapshot(p);
+    renderRoster();
+    return true;
+  }catch(err){
+    notify(friendlyError(err), 'error');
+    renderRoster();
+    return false;
+  }
+}
+
+$('rosterBody').addEventListener('change', async e=>{
+  const t = e.target;
+  const id = parseInt(t.dataset.id);
+  const p = dbPlayers.find(x=>x.id===id);
+  if(!p) return;
+  if(t.dataset.att){
+    p.attending = t.checked;
+    persistAttendance();
+    refreshToday();
+    return;
+  }
+  const field = t.dataset.field;
+  if(!field) return;
+  t.disabled = true;
+  if(field==='setter') await savePlayerPatch(p, {setter:t.checked});
+  else await savePlayerPatch(p, {[field]:t.value});
+});
+
+$('rosterBody').addEventListener('click', async e=>{
+  const btn = e.target.closest('.icon-btn');
+  if(!btn) return;
+  const p = dbPlayers.find(x=>x.id===parseInt(btn.dataset.id));
+  if(!p) return;
+  if(!confirm(`Delete ${p.name} permanently? Their session history is removed too.`)) return;
+  try{
+    await Data.deletePlayer(p.dbId);
+    dbPlayers = dbPlayers.filter(x=>x!==p);
+    persistAttendance();
+    renderRoster();
+    notify(`${p.name} deleted.`);
+  }catch(err){ notify(friendlyError(err), 'error'); }
+});
+
+$('rosterSearch').addEventListener('input', ()=>renderRoster());
+$('selectAllBtn').addEventListener('click', ()=>{
+  shownPlayers().forEach(p=>{ p.attending = true; });
+  persistAttendance(); renderRoster();
+});
+$('clearAllBtn').addEventListener('click', ()=>{
+  dbPlayers.forEach(p=>{ p.attending = false; });
+  persistAttendance(); renderRoster();
+});
+
+function shownPlayers(){
+  const q = ($('rosterSearch').value||'').trim().toLowerCase();
+  return dbPlayers.filter(p=>!q || p.name.toLowerCase().includes(q));
+}
+
+function renderRoster(){
+  const body = $('rosterBody');
+  const emptyMsg = $('rosterEmpty');
+  const shown = shownPlayers();
+  body.innerHTML = '';
+  emptyMsg.style.display = shown.length ? 'none' : 'block';
+  emptyMsg.textContent = dbPlayers.length ? 'No players match your search.' : 'No players yet — paste a list above to get started.';
+
+  shown.forEach(p=>{
+    const tr = document.createElement('tr');
+    if(!p.gender) tr.classList.add('missing');
+    tr.innerHTML = `
+      <td class="att"><input type="checkbox" data-id="${p.id}" data-att="1" ${p.attending?'checked':''} aria-label="Here today: ${escapeHtml(p.name)}"></td>
+      <td><input type="text" value="${escapeHtml(p.name)}" data-id="${p.id}" data-field="name" style="width:150px;"></td>
+      <td><select data-id="${p.id}" data-field="tier">${tierOptions(p.tier)}</select></td>
+      <td>
+        <select data-id="${p.id}" data-field="gender">
+          <option value="" ${!p.gender?'selected':''}>Select</option>
+          <option value="F" ${p.gender==='F'?'selected':''}>F</option>
+          <option value="M" ${p.gender==='M'?'selected':''}>M</option>
+        </select>
+      </td>
+      <td style="text-align:center;"><input type="checkbox" data-id="${p.id}" data-field="setter" ${p.setter?'checked':''}></td>
+      <td class="sess" ${p.lastPlayed?`title="Last played ${escapeHtml(p.lastPlayed)}"`:''}>${p.sessions}</td>
+      <td><button class="icon-btn" data-id="${p.id}" title="Delete ${escapeHtml(p.name)}">✕</button></td>
+    `;
+    body.appendChild(tr);
+  });
+  refreshToday();
+}
+
+// Everything that depends on who is ticked as here today
+function refreshToday(){
+  renderCounts();
+  validateSettings();
+  renderRecord();
+  $('hereCount').textContent = `${attendees().length} of ${dbPlayers.length} here today`;
+}
+
+function renderCounts(){
+  const here = attendees();
+  const bar = $('countsBar');
+  const f = here.filter(p=>p.gender==='F').length;
+  const m = here.filter(p=>p.gender==='M').length;
+  const setters = here.filter(p=>p.setter).length;
+  const tierChips = TIERS.map(t=>{
+    const n = here.filter(p=>p.tier===t.v).length;
+    return n ? `<div class="count-chip"><span class="swatch" style="background:${t.color}"></span><b>${n}</b> ${t.v==='U'?'Unknown':'Tier '+t.v}</div>` : '';
+  }).join('');
+  bar.innerHTML = `
+    <div class="count-chip"><b>${here.length}</b> here today</div>
+    ${tierChips}
+    <div class="count-chip"><b>${f}</b> Female</div>
+    <div class="count-chip"><b>${m}</b> Male</div>
+    <div class="count-chip"><span class="star">★</span><b>${setters}</b> setters</div>
+  `;
+}
+
+// =====================================================================
+// Accounts: sign in, register, approval, superadmin
+// =====================================================================
+function setBadge(){
+  const b = $('modeBadge');
+  if(MODE==='cloud'){ b.className = 'mode-badge cloud'; b.textContent = 'Connected to Supabase'; }
+  else { b.className = 'mode-badge local'; b.textContent = 'Offline mode — saved in this browser only'; b.title = 'Fill in config.js with your Supabase details to save data in the database.'; }
+}
+function hideAllScreens(){
+  ['authGate','pendingGate','app','adminView','mainNav'].forEach(id=>{ $(id).style.display = 'none'; });
+}
+function setUserLabel(){
+  const el = $('userLabel');
+  el.textContent = me && MODE==='cloud' ? me.display_name + (me.role==='superadmin' ? ' · superadmin' : '') : '';
+  el.title = me ? me.email : '';
+  $('signOutBtn').style.display = (me && MODE==='cloud') ? '' : 'none';
+}
+function showGate(message, tab){
+  hideAllScreens();
+  $('authGate').style.display = '';
+  $('authMsg').textContent = message || '';
+  $('signupMsg').textContent = '';
+  setAuthTab(tab || 'in');
+  setUserLabel();
+}
+function showPending(message){
+  hideAllScreens();
+  $('pendingGate').style.display = '';
+  $('pendingText').textContent = message ||
+    `Hi ${me ? me.display_name : ''} — your account has been created, but a superadmin has to approve it before you can use the site. Ask them to approve ${me ? me.email : 'your email'}, then press “Check again”.`;
+  setUserLabel();
+}
+function setAuthTab(which){
+  document.querySelectorAll('.auth-tab').forEach(b=>b.classList.toggle('active', b.dataset.auth===which));
+  $('authForm').style.display = which==='in' ? '' : 'none';
+  $('signupForm').style.display = which==='up' ? '' : 'none';
+}
+document.querySelectorAll('.auth-tab').forEach(b=>b.addEventListener('click', ()=>setAuthTab(b.dataset.auth)));
+
+function clearState(){
+  dbPlayers = []; players = []; lastRounds = null; lastGamesPlayed = null; lastSitOuts = null;
+  cur = null; me = null; sessionList = []; grantsToMe = new Map(); profilesById = new Map();
+  pendingPatch = {}; clearTimeout(saveTimer); countStale = false;
+  $('resultsSection').style.display = 'none'; $('results').innerHTML = '';
+}
+
+let currentUserId = null;
+function handleSession(session){
+  if(session && session.user){
+    if(currentUserId===session.user.id) return;
+    currentUserId = session.user.id;
+    setTimeout(()=>afterSignIn(session.user), 0);      // never call the database from inside the auth callback itself
+  } else {
+    const wasIn = currentUserId!==null;
+    currentUserId = null;
+    if(wasIn) clearState();
+    showGate();
+  }
+}
+
+async function afterSignIn(user){
+  try{
+    let prof = await Data.getProfile(user.id);
+    if(!prof){ await sleep(600); prof = await Data.getProfile(user.id); }
+    if(!prof){
+      me = {id:user.id, email:user.email||'', display_name:(user.email||'').split('@')[0], role:'admin', approved:false};
+      showPending('Your profile was not found. Ask the person who set up the site to run the latest supabase/schema.sql, then press “Check again”.');
+      return;
+    }
+    me = prof;
+    if(!me.approved){ showPending(); return; }
+    await enterApp();
+  }catch(err){
+    showGate(friendlyError(err));
+  }
+}
+
+async function enterApp(){
+  hideAllScreens();
+  $('app').style.display = '';
+  setUserLabel();
+  const isSuper = MODE==='cloud' && me.role==='superadmin';
+  $('mainNav').style.display = isSuper ? '' : 'none';
+  setView('planner');
+  await loadAll();
+}
+
+async function loadAll(){
+  try{
+    const [rows, profs, grants] = await Promise.all([Data.listPlayers(), Data.listProfiles(), Data.listGrants()]);
+    dbPlayers = [];
+    mergeRows(rows);
+    profilesById = new Map(profs.map(p=>[p.id, p]));
+    if(!profilesById.has(me.id)) profilesById.set(me.id, me);
+    grantsToMe = new Map(grants.filter(g=>g.grantee_id===me.id).map(g=>[g.owner_id, g.can_edit]));
+    await refreshSessionList();
+    updateAdminBadge();
+    await chooseInitialSession();
+  }catch(err){ notify(friendlyError(err), 'error'); }
+}
+
+$('authForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const btn = $('authBtn'), msg = $('authMsg');
+  const email = $('authEmail').value.trim(), password = $('authPass').value;
+  if(!email || !password){ msg.textContent = 'Enter your email and password.'; return; }
+  btn.disabled = true; msg.textContent = '';
+  const {error} = await sb.auth.signInWithPassword({email, password});
+  btn.disabled = false;
+  if(error){
+    msg.textContent = /invalid login/i.test(error.message) ? 'Wrong email or password.'
+                    : /not confirmed/i.test(error.message) ? 'Please confirm your email first — check your inbox for the link.'
+                    : error.message;
+    return;
+  }
+  $('authPass').value = '';
+});
+
+$('signupForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const btn = $('signupBtn'), msg = $('signupMsg');
+  const name = cleanName($('signupName').value), email = $('signupEmail').value.trim(), password = $('signupPass').value;
+  if(!name || !email || !password){ msg.textContent = 'Fill in all three boxes.'; return; }
+  if(password.length < 8){ msg.textContent = 'Use a password of at least 8 characters.'; return; }
+  btn.disabled = true; msg.textContent = '';
+  const {data, error} = await sb.auth.signUp({email, password, options:{data:{display_name:name}}});
+  btn.disabled = false;
+  if(error){ msg.textContent = error.message; return; }
+  $('signupPass').value = '';
+  if(!data.session){
+    setAuthTab('in');
+    $('authMsg').textContent = 'Account created. Check your email to confirm it, then sign in. A superadmin also has to approve your account before you can use the site.';
+  }
+});
+
+$('signOutBtn').addEventListener('click', async ()=>{ if(sb){ try{ await flushAll(); }catch(e){} await sb.auth.signOut(); } });
+$('pendingSignOut').addEventListener('click', async ()=>{ if(sb) await sb.auth.signOut(); });
+$('recheckBtn').addEventListener('click', async ()=>{
+  const btn = $('recheckBtn'); btn.disabled = true;
+  try{
+    const prof = await Data.getProfile(currentUserId);
+    if(prof && prof.approved){ me = prof; await enterApp(); }
+    else { $('pendingText').textContent = 'Still waiting for approval. A superadmin has not approved this account yet.'; }
+  }catch(err){ notify(friendlyError(err), 'error'); }
+  finally{ btn.disabled = false; }
+});
+
+// ---------- Superadmin screen ----------
+let adminProfiles = [], adminGrants = [];
+
+function setView(view){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.view===view));
+  $('app').style.display = view==='planner' ? '' : 'none';
+  $('adminView').style.display = view==='admin' ? '' : 'none';
+  if(view==='admin') loadAdmin();
+}
+document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click', ()=>setView(b.dataset.view)));
+
+function updateAdminBadge(){
+  const waiting = [...profilesById.values()].filter(p=>!p.approved).length;
+  $('adminNavBtn').textContent = waiting ? `Admin · ${waiting} waiting` : 'Admin';
+}
+
+async function loadAdmin(){
+  try{
+    [adminProfiles, adminGrants] = await Promise.all([Data.listProfiles(), Data.listGrants()]);
+    profilesById = new Map(adminProfiles.map(p=>[p.id, p]));
+    updateAdminBadge();
+    renderAdmin();
+  }catch(err){ notify(friendlyError(err), 'error'); }
+}
+
+function profileLabel(p){ return `${p.display_name || p.email} (${p.email})`; }
+
+function renderAdmin(){
+  // People
+  const rows = adminProfiles.slice().sort((a,b)=> (a.approved - b.approved) || a.display_name.localeCompare(b.display_name, undefined, {sensitivity:'base'}));
+  $('adminUsers').innerHTML = rows.map(p=>{
+    const self = p.id===me.id;
+    const status = p.approved ? '<span class="pill ok">Approved</span>' : '<span class="pill wait">Waiting</span>';
+    const roleCell = self ? escapeHtml(p.role) : `<select data-role-user="${escapeHtml(p.id)}" aria-label="Role of ${escapeHtml(p.display_name)}">
+        <option value="admin" ${p.role==='admin'?'selected':''}>Admin</option>
+        <option value="superadmin" ${p.role==='superadmin'?'selected':''}>Superadmin</option></select>`;
+    const action = self ? '<span class="hint" style="margin:0;">you</span>'
+      : p.approved ? `<button class="ghost" data-deactivate="${escapeHtml(p.id)}">Deactivate</button>`
+                   : `<button class="primary" data-approve="${escapeHtml(p.id)}">Approve</button>`;
+    return `<tr class="${p.approved?'':'pending'}"><td>${escapeHtml(p.display_name||'')}</td><td>${escapeHtml(p.email)}</td>
+      <td>${escapeHtml((p.created_at||'').slice(0,10))}</td><td>${status}</td><td>${roleCell}</td><td>${action}</td></tr>`;
+  }).join('');
+
+  // Access list
+  const approved = adminProfiles.filter(p=>p.approved);
+  const nameOf = id => { const p = adminProfiles.find(x=>x.id===id); return p ? (p.display_name||p.email) : 'Unknown'; };
+  $('adminGrants').innerHTML = adminGrants.length ? adminGrants.map(g=>`
+    <div class="grant-row">
+      <span><b>${escapeHtml(nameOf(g.grantee_id))}</b> can
+        <select data-grant-level="${escapeHtml(g.id)}" aria-label="Access level">
+          <option value="0" ${g.can_edit?'':'selected'}>view</option>
+          <option value="1" ${g.can_edit?'selected':''}>view and edit</option>
+        </select>
+        the sessions of <b>${escapeHtml(nameOf(g.owner_id))}</b></span>
+      <button class="ghost" data-remove-grant="${escapeHtml(g.id)}">Remove</button>
+    </div>`).join('')
+    : '<div class="hint" style="margin:0 0 6px 0;">Nobody has been given access to anyone else’s sessions yet.</div>';
+
+  const opts = approved.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(profileLabel(p))}</option>`).join('');
+  const keepA = $('grantGrantee').value, keepB = $('grantOwner').value;
+  $('grantGrantee').innerHTML = opts; $('grantOwner').innerHTML = opts;
+  if(keepA) $('grantGrantee').value = keepA;
+  if(keepB) $('grantOwner').value = keepB;
+  else if(approved.length>1) $('grantOwner').selectedIndex = 1;
+}
+
+$('adminUsers').addEventListener('click', async e=>{
+  const ap = e.target.closest('[data-approve]'), de = e.target.closest('[data-deactivate]');
+  const btn = ap || de; if(!btn) return;
+  const id = btn.dataset.approve || btn.dataset.deactivate;
+  const p = adminProfiles.find(x=>x.id===id); if(!p) return;
+  if(de && !confirm(`Deactivate ${p.display_name}? They will be locked out until you approve them again. Their data is kept.`)) return;
+  btn.disabled = true;
+  try{
+    await Data.setUser(id, !!ap, p.role);
+    notify(ap ? `${p.display_name} approved.` : `${p.display_name} deactivated.`);
+    await loadAdmin();
+  }catch(err){ notify(friendlyError(err), 'error'); btn.disabled = false; }
+});
+$('adminUsers').addEventListener('change', async e=>{
+  const sel = e.target.closest('[data-role-user]'); if(!sel) return;
+  const p = adminProfiles.find(x=>x.id===sel.dataset.roleUser); if(!p) return;
+  try{ await Data.setUser(p.id, p.approved, sel.value); notify(`${p.display_name} is now ${sel.value}.`); await loadAdmin(); }
+  catch(err){ notify(friendlyError(err), 'error'); await loadAdmin(); }
+});
+$('adminGrants').addEventListener('change', async e=>{
+  const sel = e.target.closest('[data-grant-level]'); if(!sel) return;
+  try{ await Data.updateGrant(sel.dataset.grantLevel, sel.value==='1'); notify('Access updated.'); await loadAdmin(); }
+  catch(err){ notify(friendlyError(err), 'error'); await loadAdmin(); }
+});
+$('adminGrants').addEventListener('click', async e=>{
+  const btn = e.target.closest('[data-remove-grant]'); if(!btn) return;
+  try{ await Data.removeGrant(btn.dataset.removeGrant); notify('Access removed.'); await loadAdmin(); }
+  catch(err){ notify(friendlyError(err), 'error'); }
+});
+$('grantBtn').addEventListener('click', async ()=>{
+  const grantee = $('grantGrantee').value, owner = $('grantOwner').value, edit = $('grantLevel').value==='1';
+  if(!grantee || !owner) return;
+  if(grantee===owner){ notify('Pick two different people — everyone can already see their own sessions.', 'error'); return; }
+  try{ await Data.addGrant(owner, grantee, edit); notify('Access given.'); await loadAdmin(); }
+  catch(err){ notify(friendlyError(err), 'error'); }
+});
+
+async function boot(){
+  $('manualTier').innerHTML = tierOptions('U');
+  if(!SB_CONFIGURED){
+    MODE = 'local'; Data = LocalData; setBadge();
+    me = LOCAL_ME;
+    await enterApp();
+    return;
+  }
+  MODE = 'cloud'; Data = SupabaseData; setBadge();
+  if(!window.supabase || !window.supabase.createClient){
+    showGate('Could not load the Supabase library. Check your internet connection and reload.');
+    $('authBtn').disabled = true; $('signupBtn').disabled = true;
+    return;
+  }
+  sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+  sb.auth.onAuthStateChange((event, session)=>handleSession(session));
+  const {data} = await sb.auth.getSession();
+  handleSession(data.session);
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------- Settings validation ----------
+['numGames','teamsPerGame','teamSize'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', validateSettings);
+});
+
+function validateSettings(){
+  const msg = document.getElementById('validationMsg');
+  const teamsPerGame = parseInt(document.getElementById('teamsPerGame').value)||0;
+  const teamSize = parseInt(document.getElementById('teamSize').value)||0;
+  const needed = teamsPerGame*teamSize;
+  const here = pool();
+  const total = here.length;
+  const genBtn = document.getElementById('generateBtn');
+
+  if(!cur){ msg.className = 'validation-msg'; msg.textContent = ''; genBtn.disabled = true; return; }
+  if(!canEdit()){
+    msg.className = 'validation-msg show ok';
+    msg.textContent = 'You can view and export this session, but not change it.';
+    genBtn.disabled = true;
+    return;
+  }
+
+  const missingGender = here.some(p=>!p.gender);
+  const noPlayers = total===0;
+
+  if(noPlayers){
+    msg.className='validation-msg show warn';
+    msg.textContent = !isOwner() ? 'The owner has not generated a fixture for this session yet, so there is nobody to shuffle.'
+                    : dbPlayers.length ? 'Tick the players who are here today (first column of the table).' : 'Add some players first.';
+    genBtn.disabled = true;
+    return;
+  }
+  if(needed>total){
+    msg.className='validation-msg show warn';
+    msg.textContent = `Each game needs ${needed} players (${teamsPerGame} teams × ${teamSize}), but only ${total} ${total===1?'player is':'players are'} ${isOwner() ? 'ticked as here today' : 'in this session'}. Lower the team size/count or tick more players.`;
+    genBtn.disabled = true;
+    return;
+  }
+  if(missingGender){
+    msg.className='validation-msg show warn';
+    msg.textContent = 'Set a gender (F/M) for every player who is here today before generating.';
+    genBtn.disabled = true;
+    return;
+  }
+  const sitOut = total-needed;
+  const ratio = needed/total;
+  let note = '';
+  if(ratio>2/3+1e-9) note = ` Heads-up: each player would play more than 2 of every 3 games, so "no 3 games in a row" can't be fully met — add players or reduce team size.`;
+  else if(ratio<1/3-1e-9) note = ` Heads-up: each player would play fewer than 1 of every 3 games, so "no sitting out more than 2 in a row" can't be fully met — reduce players or increase team size/count.`;
+  msg.className = note ? 'validation-msg show warn' : 'validation-msg show ok';
+  msg.textContent = `Each game: ${needed} players on court, ${sitOut} sitting out. ${note ? '' : 'Ready to generate.'}${note}`;
+  genBtn.disabled = false;
+}
+
+// ---------- Fixture generation ----------
+
+function shuffle(arr, rng){
+  rng = rng || Math.random;
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(rng()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function snakeDistribute(list, numTeams, teams){
+  let idx=0, forward=true;
+  while(idx<list.length){
+    const order = forward ? [...Array(numTeams).keys()] : [...Array(numTeams).keys()].reverse();
+    for(const t of order){
+      if(idx>=list.length) break;
+      teams[t].push(list[idx]);
+      idx++;
+    }
+    forward=!forward;
+  }
+}
+
+// Orders a same-gender group strongest -> weakest (setters first on ties). Snake-drafting
+// this order gives every team one player from each "strength band", so teams get a
+// mix of strong and weaker players instead of strong-with-strong.
+function orderByStrength(list, randomize){
+  const base = randomize ? shuffle(list) : [...list];
+  return base.sort((a,b)=>{
+    const d = tierScore(b.tier)-tierScore(a.tier);
+    if(d!==0) return d;
+    const st = b.setter-a.setter;
+    if(st!==0) return st;
+    return randomize ? 0 : a.name.localeCompare(b.name);
+  });
+}
+
+// ---------- Trio rule: the same 3 players may share a team at most 3 times ----------
+const MAX_TRIO_REPEATS = 3;
+
+function teamTrioKeys(team){
+  const ids = team.map(p=>p.id).sort((a,b)=>a-b);
+  const keys = [];
+  for(let i=0;i<ids.length;i++)
+    for(let j=i+1;j<ids.length;j++)
+      for(let k=j+1;k<ids.length;k++) keys.push(ids[i]+'-'+ids[j]+'-'+ids[k]);
+  return keys;
+}
+
+// Cost of a proposed set of teams (lower is better):
+//  - trio rule (hard): a trio that already shared a team 3 times is heavily penalised
+//  - repeat trios (soft): small penalty so repeats spread out before the limit
+//  - team strength: total tier score should be even across teams
+//  - tier mixing: every tier should be spread evenly across teams, so strong
+//    players are not stacked together and beginners are not stacked together
+//  - female rule: if teams have different numbers of females, the team with FEWER
+//    females gets the lower-tier females (the team with more females gets the stronger ones)
+function teamPairKeys(team){
+  const ids = team.map(p=>p.id).sort((a,b)=>a-b);
+  const keys = [];
+  for(let i=0;i<ids.length;i++)
+    for(let j=i+1;j<ids.length;j++) keys.push(ids[i]+'-'+ids[j]);
+  return keys;
+}
+
+function teamsCost(teams, trioCount, pairCount){
+  let hard = 0, soft = 0;
+  teams.forEach(t=>teamTrioKeys(t).forEach(k=>{
+    const c = trioCount[k]||0;
+    if(c>=MAX_TRIO_REPEATS) hard++; else soft += c;
+  }));
+
+  const totals = teams.map(t=>t.reduce((sum,p)=>sum+tierScore(p.tier),0));
+  const mean = totals.reduce((a,b)=>a+b,0)/totals.length;
+  const strengthVar = totals.reduce((sum,x)=>sum+(x-mean)*(x-mean),0);
+
+  let tierSkew = 0;
+  TIER_ORDER.forEach(tr=>{
+    const counts = teams.map(t=>t.filter(p=>p.tier===tr).length);
+    const avg = counts.reduce((a,b)=>a+b,0)/counts.length;
+    counts.forEach(c=>{ tierSkew += (c-avg)*(c-avg); });
+  });
+
+  const fem = teams.map(t=>{
+    const f = t.filter(p=>p.gender==='F');
+    return {n:f.length, avg: f.length ? f.reduce((sum,p)=>sum+tierScore(p.tier),0)/f.length : 0};
+  });
+  let femalePenalty = 0;
+  for(let i=0;i<fem.length;i++){
+    for(let j=0;j<fem.length;j++){
+      if(fem[i].n>fem[j].n && fem[j].n>0 && fem[i].avg<fem[j].avg){
+        femalePenalty += (fem[j].avg-fem[i].avg);
+      }
+    }
+  }
+
+  // Teammate variety: squared prior count per pair, so a pair that has already played
+  // together is penalised more each time, pushing everyone to meet new teammates.
+  let pairPenalty = 0;
+  teams.forEach(t=>teamPairKeys(t).forEach(k=>{ const c = pairCount[k]||0; pairPenalty += c*c; }));
+
+  return hard*1000 + soft + strengthVar*30 + tierSkew*40 + femalePenalty*600 + pairPenalty*6;
+}
+
+// Swaps same-gender players between teams (gender balance stays exact) whenever that
+// lowers the cost above.
+function optimizeTrios(teams, trioCount, pairCount){
+  let best = teamsCost(teams, trioCount, pairCount);
+  let improved = true, passes = 0;
+  while(improved && passes<30){
+    improved = false; passes++;
+    for(let a=0;a<teams.length;a++){
+      for(let b=a+1;b<teams.length;b++){
+        for(let i=0;i<teams[a].length;i++){
+          for(let j=0;j<teams[b].length;j++){
+            const p = teams[a][i], q = teams[b][j];
+            if(p.gender!==q.gender || p.id===q.id) continue;
+            teams[a][i] = q; teams[b][j] = p;
+            const c = teamsCost(teams, trioCount, pairCount);
+            if(c<best){ best = c; improved = true; }
+            else { teams[a][i] = p; teams[b][j] = q; }
+          }
+        }
+      }
+    }
+  }
+}
+
+// Fixture-wide check (also used after manual drag-and-drop edits).
+function computeTrioViolations(rounds){
+  const map = {};
+  rounds.forEach(r=>r.teams.forEach(t=>teamTrioKeys(t).forEach(k=>{
+    (map[k] = map[k]||[]).push(r.round);
+  })));
+  const out = [];
+  Object.entries(map).forEach(([k,rs])=>{
+    if(rs.length>MAX_TRIO_REPEATS){
+      const names = k.split('-').map(id=>{
+        const pl = players.find(p=>p.id===parseInt(id));
+        return pl ? pl.name : '?';
+      });
+      out.push({names, games:rs});
+    }
+  });
+  return out;
+}
+
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// ---------- Play-time rules ----------
+//  1. every player plays the same number of games (differs by at most 1 when it can't divide evenly)
+//  2. nobody plays 3 games in a row
+//  3. nobody sits out more than 2 games in a row
+// planSelection simulates who plays each game. Players who just sat out twice MUST play, players who
+// just played twice MUST sit, and everyone else is chosen by fewest games played so far.
+function planSelection(cfg, rand){
+  const {numGames, needed, females, males, femaleCapPerRound} = cfg;
+  const N = players.length, F = females.length, M = males.length;
+  const st = {gp:{}, so:{}, con:{}, sit:{}};
+  players.forEach(p=>{ st.gp[p.id]=0; st.so[p.id]=0; st.con[p.id]=0; st.sit[p.id]=0; });
+
+  function pickGroup(group, slots){
+    const base = rand ? shuffle(group, rand) : [...group];
+    const byGames = (x,y)=> (st.gp[x.id]-st.gp[y.id]) || (st.so[y.id]-st.so[x.id]) || (rand ? 0 : x.name.localeCompare(y.name));
+    const mustPlay = base.filter(p=>st.sit[p.id]>=2).sort(byGames);
+    const mustSit  = base.filter(p=>st.con[p.id]>=2);
+    const free     = base.filter(p=>st.sit[p.id]<2 && st.con[p.id]<2).sort(byGames);
+    let chosen, violations = 0;
+    if(mustPlay.length>=slots){
+      chosen = mustPlay.slice(0, slots);
+      violations += mustPlay.length-slots;            // these players sit out 3 in a row
+    } else {
+      chosen = mustPlay.concat(free.slice(0, slots-mustPlay.length));
+      if(chosen.length<slots){
+        const extra = mustSit.sort(byGames).slice(0, slots-chosen.length);
+        chosen = chosen.concat(extra);
+        violations += extra.length;                   // these players play 3 in a row
+      }
+    }
+    const ids = new Set(chosen.map(p=>p.id));
+    return {playing:chosen, resting:group.filter(p=>!ids.has(p.id)), violations};
+  }
+
+  const plan = []; let violations = 0;
+  for(let r=0;r<numGames;r++){
+    // Spread each gender's court slots evenly across games so totals stay proportional
+    let fs = Math.floor((r+1)*needed*F/N) - Math.floor(r*needed*F/N);
+    fs = Math.min(fs, F, needed, femaleCapPerRound);
+    let ms = needed - fs;
+    if(ms>M){ ms = M; fs = Math.min(needed-ms, F, femaleCapPerRound); }
+    let shortfall = needed-(fs+ms);
+    if(shortfall>0){ const e=Math.min(shortfall, F-fs); fs+=e; shortfall-=e; }
+    if(shortfall>0){ ms += Math.min(shortfall, M-ms); }
+
+    const fp = pickGroup(females, fs), mp = pickGroup(males, ms);
+    violations += fp.violations + mp.violations;
+    fp.playing.concat(mp.playing).forEach(p=>{ st.gp[p.id]++; st.con[p.id]++; st.sit[p.id]=0; });
+    fp.resting.concat(mp.resting).forEach(p=>{ st.so[p.id]++; st.sit[p.id]++; st.con[p.id]=0; });
+    plan.push({femalePlaying:fp.playing, malePlaying:mp.playing, sitting:fp.resting.concat(mp.resting)});
+  }
+  const counts = players.map(p=>st.gp[p.id]);
+  const spread = Math.max(...counts)-Math.min(...counts);
+  // Variety: prefer plans where players share the court with many different people
+  // (avoids the same group always playing together while others always rest together).
+  const co = {}; let coScore = 0;
+  plan.forEach(pl=>{
+    const ids = pl.femalePlaying.concat(pl.malePlaying).map(p=>p.id).sort((a,b)=>a-b);
+    for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++){
+      const k = ids[i]+'-'+ids[j]; co[k] = (co[k]||0)+1; coScore += 2*co[k]-1;
+    }
+  });
+  return {plan, violations, spread, score: violations*100000 + spread*20000 + coScore, gp:st.gp, so:st.so};
+}
+
+function generateFixture(){
+  const numGames = parseInt(document.getElementById('numGames').value)||1;
+  const teamsPerGame = parseInt(document.getElementById('teamsPerGame').value)||2;
+  const teamSize = parseInt(document.getElementById('teamSize').value)||6;
+  const needed = teamsPerGame*teamSize;
+  const randomize = document.getElementById('randomizeToggle').checked;
+
+  const maxFemaleInput = parseInt(document.getElementById('maxFemalePerTeam').value);
+  const maxFemalePerTeam = (isNaN(maxFemaleInput) || maxFemaleInput<0) ? Infinity : maxFemaleInput;
+  const femaleCapPerRound = maxFemalePerTeam===Infinity ? Infinity : maxFemalePerTeam*teamsPerGame;
+
+  const cfg = {
+    numGames, needed, femaleCapPerRound,
+    females: players.filter(p=>p.gender==='F'),
+    males: players.filter(p=>p.gender==='M')
+  };
+
+  // Try many selection plans and keep the one with the fewest rule breaks / most even play time.
+  let best = null;
+  for(let k=0;k<150;k++){
+    const rand = randomize ? Math.random : (k===0 ? null : mulberry32(k*7919));
+    const res = planSelection(cfg, rand);
+    if(!best || res.score<best.score) best = res;
+  }
+
+  const rounds = [];
+  const trioCount = {};
+  const pairCount = {};
+  best.plan.forEach((pl, r)=>{
+    const teams = Array.from({length:teamsPerGame}, ()=>[]);
+    // Split by gender FIRST so every team ends up with the same (or capped) number of females
+    snakeDistribute(orderByStrength(pl.femalePlaying, randomize), teamsPerGame, teams);
+    snakeDistribute(orderByStrength(pl.malePlaying, randomize), teamsPerGame, teams);
+    // Tier mixing, female-tier rule and the 3-player repeat limit
+    optimizeTrios(teams, trioCount, pairCount);
+    teams.forEach(t=>{
+      teamTrioKeys(t).forEach(k=>{ trioCount[k] = (trioCount[k]||0)+1; });
+      teamPairKeys(t).forEach(k=>{ pairCount[k] = (pairCount[k]||0)+1; });
+    });
+    rounds.push({round:r+1, teams, sitting:pl.sitting});
+  });
+
+  return {rounds, gamesPlayed:best.gp, sitOuts:best.so};
+}
+
+// Teammate variety: for each player, how many different teammates they get and
+// how often their most-repeated teammate shows up.
+function computePairStats(rounds){
+  const pc = {};
+  rounds.forEach(r=>r.teams.forEach(t=>teamPairKeys(t).forEach(k=>{ pc[k]=(pc[k]||0)+1; })));
+  const per = {};
+  players.forEach(p=>per[p.id]={mates:new Set(), maxRepeat:0});
+  let score = 0;
+  Object.entries(pc).forEach(([k,c])=>{
+    const [a,b] = k.split('-').map(Number);
+    if(per[a]){ per[a].mates.add(b); per[a].maxRepeat = Math.max(per[a].maxRepeat,c); }
+    if(per[b]){ per[b].mates.add(a); per[b].maxRepeat = Math.max(per[b].maxRepeat,c); }
+    score += c*c;
+  });
+  return {per, score};
+}
+
+// Fixture-wide check of the play-time rules (also re-run after manual edits).
+function computeScheduleIssues(rounds){
+  const issues = [];
+  const played = {};
+  players.forEach(p=>played[p.id]=[]);
+  rounds.forEach(r=>{
+    const on = new Set(r.teams.flat().map(p=>p.id));
+    players.forEach(p=>played[p.id].push(on.has(p.id)));
+  });
+  players.forEach(p=>{
+    const seq = played[p.id];
+    for(let i=2;i<seq.length;i++){
+      if(seq[i]&&seq[i-1]&&seq[i-2]){ issues.push(`${p.name} plays 3 games in a row (Games ${i-1}–${i+1})`); break; }
+    }
+    for(let i=2;i<seq.length;i++){
+      if(!seq[i]&&!seq[i-1]&&!seq[i-2]){ issues.push(`${p.name} sits out 3 games in a row (Games ${i-1}–${i+1})`); break; }
+    }
+  });
+  const totals = players.map(p=>played[p.id].filter(Boolean).length);
+  const mn = Math.min(...totals), mx = Math.max(...totals);
+  if(mx-mn>1) issues.push(`Games played are not equal (${mn} to ${mx} per player)`);
+  return issues;
+}
+
+let lastRounds = null;
+let lastGamesPlayed = null;
+let lastSitOuts = null;
+
+function runGenerate(){
+  if(!cur || !canEdit()) return;
+  // the fixture logic works on this frozen copy of who is playing (it is also what gets stored with the session)
+  players = pool().map(p=>({id:p.id, dbId:p.dbId||null, name:p.name, tier:p.tier, gender:p.gender, setter:!!p.setter}));
+  const randomize = document.getElementById('randomizeToggle').checked;
+  let result = null, bestV = Infinity;
+  const attempts = randomize ? 25 : 1;
+  for(let n=0;n<attempts;n++){
+    const r = generateFixture();
+    // rule breaks dominate; among clean fixtures, prefer the most varied teammates
+    const v = (computeTrioViolations(r.rounds).length + computeScheduleIssues(r.rounds).length)*100000
+              + computePairStats(r.rounds).score;
+    if(v<bestV){ bestV = v; result = r; }
+  }
+  const {rounds, gamesPlayed, sitOuts} = result;
+  lastRounds = rounds;
+  lastGamesPlayed = gamesPlayed;
+  lastSitOuts = sitOuts;
+  renderResults(rounds, gamesPlayed, sitOuts);
+  document.getElementById('shuffleBtn').style.display = 'inline-block';
+  onFixtureChanged({settings:true});
+}
+
+document.getElementById('generateBtn').addEventListener('click', runGenerate);
+document.getElementById('shuffleBtn').addEventListener('click', runGenerate);
+
+function genderIcon(g){
+  return `<span class="badge badge-g">${g}</span>`;
+}
+
+// Returns the set of player ids that share a duplicate (case/whitespace-insensitive)
+// name with another player on the same team, per round.
+function findDuplicateIds(round){
+  const dupIds = new Set();
+  const errors = [];
+  round.teams.forEach((team, ti)=>{
+    const byName = {};
+    team.forEach(p=>{
+      const key = p.name.trim().toLowerCase();
+      (byName[key] = byName[key]||[]).push(p);
+    });
+    Object.values(byName).forEach(group=>{
+      if(group.length>1){
+        group.forEach(p=>dupIds.add(p.id));
+        errors.push(`"${group[0].name}" appears twice in Team ${ti+1}`);
+      }
+    });
+  });
+  return {dupIds, errors};
+}
+
+function fileBase(){
+  const n = cur ? `${cur.name} ${cur.played_on}` : 'volleyball fixture';
+  return n.replace(/[^\p{L}\p{N} ._-]/gu, '').trim().replace(/\s+/g, '-') || 'fixture';
+}
+
+function buildRecordText(){
+  return attendees().map(p=>{
+    const name = p.name.replace(/,/g,' ').replace(/\s+/g,' ').trim();
+    return `${name}, ${p.tier}, ${p.gender||''}${p.setter?', setter':''}`.replace(/, ,/g,',');
+  }).join('\n');
+}
+function renderRecord(){
+  const box = document.getElementById('recordText');
+  if(box) box.value = buildRecordText();
+}
+
+function renderResults(rounds, gamesPlayed, sitOuts, opts){
+  renderRecord();
+  const editable = canEdit();
+  document.getElementById('exportTitle').textContent = cur ? `${cur.name} — ${cur.played_on}` : 'Court Manager — Fixture';
+  const section = document.getElementById('resultsSection');
+  section.style.display='block';
+  const teamsPerGame = rounds[0].teams.length;
+  document.getElementById('resultsSub').textContent = `${rounds.length} game${rounds.length>1?'s':''} · ${teamsPerGame} teams per game`;
+
+  const resultsDiv = document.getElementById('results');
+  resultsDiv.innerHTML='';
+
+  const trioIssues = computeTrioViolations(rounds);
+  const schedIssues = computeScheduleIssues(rounds);
+  const trioBox = document.getElementById('trioWarning');
+  let warnHtml = '';
+  if(schedIssues.length){
+    warnHtml += `<div class="trio-warning">⚠ Play-time rules not met:<br>${schedIssues.map(escapeHtml).join('<br>')}</div>`;
+  }
+  if(trioIssues.length){
+    warnHtml += `<div class="trio-warning">⚠ Same 3 players together more than ${MAX_TRIO_REPEATS} times:<br>${trioIssues.map(t=>`${escapeHtml(t.names.join(', '))} — Games ${t.games.join(', ')}`).join('<br>')}</div>`;
+  }
+  trioBox.innerHTML = warnHtml;
+
+  rounds.forEach(round=>{
+    const card = document.createElement('div');
+    card.className='round-card';
+    card.dataset.round = round.round;
+
+    const {dupIds, errors} = findDuplicateIds(round);
+
+    const teamCols = round.teams.map((team,i)=>{
+      const items = team.map(p=>`
+        <li class="${p.gender==='F'?'female':''} ${dupIds.has(p.id)?'dup-name':''}" draggable="${editable}" data-pid="${p.id}">
+          <span class="pname" contenteditable="${editable}" spellcheck="false" data-pid="${p.id}">${escapeHtml(p.name)}</span>
+        </li>`).join('');
+      return `<div class="team-col"><h4><span>Team ${i+1}</span></h4><ul data-round="${round.round}" data-team="${i}">${items}</ul></div>`;
+    });
+
+    let courtHtml = '';
+    teamCols.forEach((col,i)=>{
+      courtHtml += col;
+      if(i<teamCols.length-1) courtHtml += '<div class="net-divider"></div>';
+    });
+
+    const errorHtml = errors.length ? `<div class="round-errors">⚠ ${errors.map(escapeHtml).join(' · ')}</div>` : '';
+
+    card.innerHTML = `
+      <div class="round-head">
+        <span class="rnum">GAME ${round.round}</span>
+        <span class="rmeta">${round.teams.reduce((s,t)=>s+t.length,0)} on court</span>
+      </div>
+      ${errorHtml}
+      <div class="court">${courtHtml}</div>
+    `;
+    resultsDiv.appendChild(card);
+  });
+
+  const summaryBody = document.querySelector('#summaryTable tbody');
+  summaryBody.innerHTML='';
+  const pairStats = computePairStats(rounds).per;
+  players.forEach(p=>{
+    const tr = document.createElement('tr');
+    const ps = pairStats[p.id];
+    tr.innerHTML = `<td>${escapeHtml(p.name)}</td><td>${gamesPlayed[p.id]}</td><td>${sitOuts[p.id]}</td><td>${ps.mates.size}</td><td>${ps.maxRepeat ? ps.maxRepeat+'×' : '–'}</td>`;
+    summaryBody.appendChild(tr);
+  });
+
+  if(!opts || opts.scroll!==false) section.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ---------- Drag-and-drop team editing ----------
+function movePlayer(pid, targetRoundNum, targetTeamIdx){
+  if(!canEdit() || !lastRounds) return;
+  const round = lastRounds.find(r=>r.round===targetRoundNum);
+  if(!round) return;
+  let sourceTeamIdx=-1, playerObj=null;
+  round.teams.forEach((team, ti)=>{
+    const idx = team.findIndex(p=>p.id===pid);
+    if(idx!==-1){ sourceTeamIdx=ti; playerObj=team[idx]; }
+  });
+  if(!playerObj || sourceTeamIdx===targetTeamIdx) return;
+  round.teams[sourceTeamIdx] = round.teams[sourceTeamIdx].filter(p=>p.id!==pid);
+  round.teams[targetTeamIdx].push(playerObj);
+  renderResults(lastRounds, lastGamesPlayed, lastSitOuts, {scroll:false});
+  onFixtureChanged({roster:false});
+}
+
+const resultsDiv = document.getElementById('results');
+
+resultsDiv.addEventListener('dragstart', e=>{
+  if(!canEdit()) return;
+  const li = e.target.closest('li[draggable]');
+  if(!li) return;
+  e.dataTransfer.setData('text/plain', li.dataset.pid);
+  e.dataTransfer.effectAllowed = 'move';
+  li.classList.add('dragging');
+});
+
+resultsDiv.addEventListener('dragend', e=>{
+  const li = e.target.closest('li[draggable]');
+  if(li) li.classList.remove('dragging');
+});
+
+resultsDiv.addEventListener('dragover', e=>{
+  const ul = e.target.closest('ul[data-team]');
+  if(!ul) return;
+  e.preventDefault();
+  ul.classList.add('drag-over');
+});
+
+resultsDiv.addEventListener('dragleave', e=>{
+  const ul = e.target.closest('ul[data-team]');
+  if(ul) ul.classList.remove('drag-over');
+});
+
+resultsDiv.addEventListener('drop', e=>{
+  if(!canEdit()) return;
+  const ul = e.target.closest('ul[data-team]');
+  if(!ul) return;
+  e.preventDefault();
+  ul.classList.remove('drag-over');
+  const pid = parseInt(e.dataTransfer.getData('text/plain'));
+  const targetRound = parseInt(ul.dataset.round);
+  const targetTeam = parseInt(ul.dataset.team);
+  movePlayer(pid, targetRound, targetTeam);
+});
+
+// Renaming a player inline updates that player everywhere (roster, other
+// rounds, exports) since it's the same underlying player record.
+resultsDiv.addEventListener('focusout', async e=>{
+  if(!e.target.classList || !e.target.classList.contains('pname')) return;
+  if(!canEdit()) return;
+  const pid = parseInt(e.target.dataset.pid);
+  const player = players.find(p=>p.id===pid);
+  if(!player) return;
+  const newName = cleanName(e.target.textContent);
+  if(newName.length===0){
+    e.target.textContent = player.name; // don't allow blanking a name
+    return;
+  }
+  if(newName===player.name) return;
+  // The owner's rename also updates the saved player; someone with edit access renames only inside this fixture.
+  if(isOwner() && player.dbId){
+    const saved = dbPlayers.find(x=>x.dbId===player.dbId);
+    if(saved){
+      const ok = await savePlayerPatch(saved, {name:newName});
+      if(!ok){ renderResults(lastRounds, lastGamesPlayed, lastSitOuts, {scroll:false}); return; }
+      return;   // savePlayerPatch updated this fixture's copy, re-rendered it and queued the save
+    }
+  }
+  player.name = newName;
+  renderResults(lastRounds, lastGamesPlayed, lastSitOuts, {scroll:false});
+  queueSave({roster: serializeRoster()});
+});
+
+document.getElementById('excelBtn').addEventListener('click', ()=>{
+  if(!lastRounds || lastRounds.length===0) return;
+
+  // Layout: each game is a small table  [Game N / Team 1 | Team 2 / players...].
+  // 2 games sit side by side, 5 rows of games go down = 10 games per sheet (one page).
+  // More than 10 games continue on the next sheet.
+  const GAMES_PER_ROW = 2, ROWS_PER_SHEET = 5, PER_SHEET = GAMES_PER_ROW*ROWS_PER_SHEET;
+  const teamsPerGame = lastRounds[0].teams.length;
+  const maxRoster = Math.max(...lastRounds.flatMap(r=>r.teams.map(t=>t.length)));
+  const blockCols = teamsPerGame, gapCols = 1;
+  const blockRows = 2 + maxRoster, gapRows = 1;
+
+  const wb = XLSX.utils.book_new();
+  const sheetCount = Math.ceil(lastRounds.length/PER_SHEET);
+
+  for(let sh=0; sh<sheetCount; sh++){
+    const chunk = lastRounds.slice(sh*PER_SHEET, (sh+1)*PER_SHEET);
+    const rowsUsed = Math.ceil(chunk.length/GAMES_PER_ROW);
+    const totalRows = rowsUsed*(blockRows+gapRows) - gapRows;
+    const aoa = Array.from({length:totalRows}, ()=>[]);
+    const merges = [];
+
+    chunk.forEach((round, i)=>{
+      const gr = Math.floor(i/GAMES_PER_ROW), gc = i%GAMES_PER_ROW;
+      const r0 = gr*(blockRows+gapRows);
+      const c0 = gc*(blockCols+gapCols);
+      aoa[r0][c0] = `Game ${round.round}`;
+      merges.push({s:{r:r0,c:c0}, e:{r:r0,c:c0+blockCols-1}});
+      round.teams.forEach((team, ti)=>{
+        aoa[r0+1][c0+ti] = `Team ${ti+1}`;
+        team.forEach((p,pi)=>{ aoa[r0+2+pi][c0+ti] = p.name; });
+      });
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!merges'] = merges;
+    const cols = [];
+    for(let g=0; g<GAMES_PER_ROW; g++){
+      for(let t=0;t<blockCols;t++) cols.push({wch:20});
+      if(g<GAMES_PER_ROW-1) cols.push({wch:3});
+    }
+    ws['!cols'] = cols;
+    XLSX.utils.book_append_sheet(wb, ws, sheetCount>1 ? `Games ${chunk[0].round}-${chunk[chunk.length-1].round}` : 'Fixture');
+  }
+  XLSX.writeFile(wb, fileBase()+'.xlsx');
+});
+
+document.getElementById('printBtn').addEventListener('click', ()=>{
+  window.print();
+});
+
+document.getElementById('imageBtn').addEventListener('click', async ()=>{
+  const btn = document.getElementById('imageBtn');
+  const original = btn.textContent;
+  btn.textContent = 'Preparing…';
+  btn.disabled = true;
+  try{
+    // One image per 10 games: 2 games per row, 5 rows.
+    const cards = [...document.querySelectorAll('#results .round-card')];
+    const PER_IMAGE = 10;
+    const pages = Math.ceil(cards.length/PER_IMAGE);
+    for(let pg=0; pg<pages; pg++){
+      const host = document.createElement('div');
+      host.className = 'export-page';
+      const base = cur ? `${cur.name} — ${cur.played_on}` : 'Fixture';
+      const title = pages>1 ? `${base} — Games ${pg*PER_IMAGE+1}–${Math.min((pg+1)*PER_IMAGE, cards.length)}` : base;
+      host.innerHTML = `<div class="ep-title">${title}</div><div class="ep-grid"></div>`;
+      const grid = host.querySelector('.ep-grid');
+      cards.slice(pg*PER_IMAGE, (pg+1)*PER_IMAGE).forEach(c=>{
+        const clone = c.cloneNode(true);
+        clone.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
+        clone.querySelectorAll('[draggable]').forEach(e=>e.removeAttribute('draggable'));
+        grid.appendChild(clone);
+      });
+      document.body.appendChild(host);
+      const canvas = await html2canvas(host, {backgroundColor:'#12233F', scale:2, windowWidth:1100});
+      host.remove();
+      const link = document.createElement('a');
+      link.download = pages>1 ? `${fileBase()}-${pg+1}.png` : `${fileBase()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      if(pg<pages-1) await new Promise(r=>setTimeout(r,400));
+    }
+  }catch(err){
+    alert('Could not generate image: '+err.message);
+  }finally{
+    btn.textContent = original;
+    btn.disabled = false;
+  }
+});
+
+// ---------- Player records: copy / re-import ----------
+document.getElementById('copyRecordBtn').addEventListener('click', async ()=>{
+  const box = document.getElementById('recordText');
+  const msg = document.getElementById('copyMsg');
+  let ok = false;
+  try{ await navigator.clipboard.writeText(box.value); ok = true; }
+  catch(e){ box.select(); try{ ok = document.execCommand('copy'); }catch(e2){} }
+  msg.textContent = ok ? 'Copied ✓' : 'Press Ctrl/Cmd+C to copy the selected text';
+  setTimeout(()=>{ msg.textContent=''; }, 2500);
+});
+document.getElementById('recordText').addEventListener('focus', e=>e.target.select());
+boot();
+</script>
+</body>
+</html>
