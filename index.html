@@ -339,6 +339,16 @@
     input[type=text]{min-width:0;}
   }
 </style>
+  <!-- FONT THEME, part 1 (paste once, right before </head>) -->
+<style id="font-theme-rules">
+  body, button, input, select, .tagline{font-family:var(--font-body, system-ui, sans-serif) !important;}
+  h1, h2, h3, h4, .brand, .section-head .idx, .count-chip b, .badge, .rnum, td.sess,
+  #exportTitle, .ep-title{font-family:var(--font-head, system-ui, sans-serif) !important;}
+</style>
+  <!-- FONT THEME, part 2: System default -->
+<style id="font-theme">
+  :root{ --font-body:system-ui, sans-serif; --font-head:system-ui, sans-serif; }
+</style>
 </head>
 <body>
 
