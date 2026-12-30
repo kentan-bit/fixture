@@ -618,7 +618,12 @@ function tierOptions(selected){
 // Website layer v2: accounts, sessions, sharing, player list
 // =====================================================================
 const CFG = window.COURT_CONFIG || {};
-const SB_CONFIGURED = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && /^https?:\/\//.test(CFG.SUPABASE_URL));
+// Tolerate a Project URL pasted with extra bits (trailing "/", "/rest/v1/", spaces): only the address itself is used.
+function cleanSupabaseUrl(u){ try{ return new URL(String(u||'').trim()).origin; }catch(e){ return ''; } }
+const SB_URL = cleanSupabaseUrl(CFG.SUPABASE_URL);
+const SB_KEY = String(CFG.SUPABASE_ANON_KEY||'').trim();
+const SB_IS_DASHBOARD = /(^|\.)supabase\.com$/i.test(SB_URL.replace(/^https?:\/\//,''));
+const SB_CONFIGURED = !!(SB_URL && SB_KEY && /^https?:\/\//.test(SB_URL));
 let MODE = 'local';   // 'cloud' = Supabase, 'local' = this browser only (used until config.js is filled in)
 let sb = null;        // Supabase client (cloud mode)
 let Data = null;      // active data layer: SupabaseData or LocalData
@@ -1727,12 +1732,17 @@ async function boot(){
     return;
   }
   MODE = 'cloud'; Data = SupabaseData; setBadge();
+  if(SB_IS_DASHBOARD){
+    showGate('config.js has the Supabase dashboard address. Use the Project URL instead — it looks like https://abcdxyz.supabase.co (Project Settings → API).');
+    $('authBtn').disabled = true; $('signupBtn').disabled = true;
+    return;
+  }
   if(!window.supabase || !window.supabase.createClient){
     showGate('Could not load the Supabase library. Check your internet connection and reload.');
     $('authBtn').disabled = true; $('signupBtn').disabled = true;
     return;
   }
-  sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+  sb = window.supabase.createClient(SB_URL, SB_KEY);
   sb.auth.onAuthStateChange((event, session)=>handleSession(session));
   const {data} = await sb.auth.getSession();
   handleSession(data.session);
